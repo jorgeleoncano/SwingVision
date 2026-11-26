@@ -1,0 +1,43 @@
+Nota: 3.7 / 10, suspenso   (22 bien, 3 a mejorar, 6 mal, 0 no visible)
+P1 address
+   manos (horizontal): bien
+   manos (altura): bien
+   inclinación del cuerpo: bien
+P2 palo horizontal (subida)
+   manos (horizontal): mal (13.4 cm más a la derecha)
+   manos (altura): bien
+   cabeza (horizontal): bien
+   cabeza (altura): bien
+   desplazamiento lateral: bien
+   inclinación del cuerpo: a mejorar (17.8 grados más a la derecha)
+P4 cima
+   manos (horizontal): bien
+   manos (altura): mal (25.0 cm más bajas)
+   cabeza (horizontal): bien
+   cabeza (altura): bien
+   giro del palo: mal (75.7 grados menos giro)
+   desplazamiento lateral: bien
+   inclinación del cuerpo: a mejorar (13.7 grados más a la derecha)
+P6 palo horizontal (bajada)
+   manos (horizontal): mal (15.6 cm más a la izquierda)
+   manos (altura): a mejorar (6.8 cm más altas)
+   cabeza (horizontal): bien
+   cabeza (altura): bien
+   desplazamiento lateral: bien
+   inclinación del cuerpo: bien
+P7 impacto
+   manos (horizontal): bien
+   manos (altura): bien
+   giro del palo: bien
+   desplazamiento lateral: bien
+   inclinación del cuerpo: bien
+Swing completo
+   tempo: bien
+   velocidad de las manos: mal (3.3 m/s más lentas)
+   velocidad del palo: mal (12.2 m/s más lento)
+   velocidad máxima: bien
+Prioridades (lo que mas nota quita)
+   1. P4 giro del palo: 75.7 grados menos giro (quita 3.6 puntos)
+   2. velocidad del palo: 12.2 m/s más lento (quita 0.9 puntos)
+   3. P4 manos (altura): 25.0 cm más bajas (quita 0.8 puntos)
+El fallo empieza en P2 (manos (horizontal): 13.4 cm más a la derecha)
