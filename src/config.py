@@ -1,0 +1,161 @@
+import os
+
+# All the parameters of the project are here, so nothing has to be changed inside the code
+
+# ---------------------------------------------------------------- Paths (relative to src)
+DATA_PATH = os.path.join("..", "data")
+RESULTS_PATH = os.path.join("..", "results")
+CALIBRATION_FILE = os.path.join(RESULTS_PATH, "calibration", "calibration.npz")
+REFERENCE_PATH = os.path.join(RESULTS_PATH, "reference")
+
+# ---------------------------------------------------------------- Camera and video
+CAMERA_INDEX = 0             # camera used in live mode (same meaning as in test.py)
+CAMERA_SIZE = (1280, 720)    # resolution asked to the camera
+SWING_VIDEO = None           # path of a swing recorded in slow motion: it is analysed completely after the live part
+SWING_WINDOW = None          # (start, end) of the swing inside that video [s] (None = the whole video)
+EMPTY_VIDEO = os.path.join(DATA_PATH, "videos", "empty.mov")   # the empty scene, recorded from the same place (None = every video begins with it)
+TIME_STRETCH = {"IMG_2605_4.mov": 4}   # {file name: N} for videos saved with the slow-motion effect, where time goes N times slower than reality
+SECURITY_VIDEO = None        # path of a video of the cards instead of the live camera (only for tests)
+RECORD_FILE = None           # path of an .avi file to save the whole session (for the demo)
+WORK_SIZE = 960              # the longest side of every frame is resized to this before processing (None = keep the size)
+BACKGROUND_SECONDS = 0.5     # seconds of empty scene used to build the background
+MAX_FRAMES = 3000            # frames kept in memory by the tracker (the oldest ones are forgotten)
+
+# ---------------------------------------------------------------- Calibration
+PATTERN_SIZE = (8, 6)        # inner corners of the chessboard (columns, rows)
+SQUARE_SIZE = 25             # side of a square [mm]
+MM_PER_PX = 3.4              # scale in the plane of the player, at the working size. Here: golf ball of 42.67 mm = 12.5 px (None = chessboard)
+
+# ---------------------------------------------------------------- Security system
+# Code of every player: the colours of the four flags, in order
+USERS = {
+    "jorge": ["red", "blue", "green", "black"],
+    "alex": ["black", "green", "red", "blue"],
+}
+# Hue ranges (OpenCV: 0-179) of the coloured pennants. Red is at both ends of the hue circle
+FLAG_HUES = {
+    "red": [(0, 4), (160, 179)],
+    "green": [(40, 90)],
+    "blue": [(95, 140)],
+}
+COLOR_MIN_SATURATION = 90    # coloured ink is more saturated than this (S channel)
+COLOR_MIN_VALUE = 50         # and brighter than this (V channel)
+BLACK_MAX_VALUE = 85         # black ink is darker than this...
+BLACK_MAX_SATURATION = 110   # ...and less saturated than this (a dark blue pennant is dark, but saturated)
+PENNANT_AREA = (0.0004, 0.02)  # minimum and maximum area of the pennant (fraction of the image)
+MIN_TRIANGULARITY = 0.70     # area of the pennant / area of the smallest triangle around it
+PAPER_MAX_SATURATION = 75    # the paper around the pennant has less colour than this
+PAPER_MIN_VALUE = 105        # and is brighter than this
+MIN_PAPER_AROUND = 0.65      # fraction of the pixels around the pennant that must look like paper
+POLE_BLOCK_SIZE = 21         # neighbourhood of the adaptive threshold that finds the ink of the pole [px]
+POLE_OFFSET = 10             # the ink is this much darker than the mean of its neighbourhood
+MIN_POLE_LENGTH = 1.1        # minimum length of the pole / size of the pennant
+MIN_PAPER_BESIDE_POLE = 0.5  # fraction of paper on each side of the pole
+ACCEPT_FRAMES = 8            # frames with the same flag needed to accept it
+RELEASE_FRAMES = 5           # consecutive frames without any flag needed before accepting the next one
+SEQUENCE_TIMEOUT = 10        # seconds without showing a flag before the sequence is forgotten
+
+# ---------------------------------------------------------------- Player segmentation
+DIFF_THRESHOLD = 16          # minimum difference with the background to be foreground (0-255)
+FLICKER_MARGIN = 0.15        # extra difference asked to bright surfaces: threshold = DIFF_THRESHOLD + FLICKER_MARGIN * brightness
+OPEN_SIZE = 9                # kernel of the opening: larger than the shaft, so the club is not part of the silhouette [px]
+CLOSE_SIZE = 15              # kernel of the closing that fills holes [px]
+SHADOW_MIN_RATIO = 0.4       # a shadow darkens the background down to this fraction of its brightness, not more
+SHADOW_TOLERANCE = 0.2       # and by the same factor in the three channels: maximum difference between their factors
+MIN_PART_AREA = 0.2          # a second region is also the player if it is at least this fraction of the largest one...
+MAX_PART_GAP = 80            # ...and it is above or below it, closer than this [px]
+MIN_PLAYER_AREA = 0.01       # minimum area of the silhouette (fraction of the image)
+FLICKER_CORRECTION = True    # the lamps flicker in slow motion: the brightness of the background is adapted to every frame
+BACKGROUND_FRAMES = 200      # frames spread over a recorded video used to build its background
+PLAYER_ZONE = (0.33, 0.34, 0.69, 0.80)   # x0, y0, x1, y1 (fractions of the image): where the player stands most of the time
+
+# ---------------------------------------------------------------- Tracker
+# HSV range of every sticker colour: (lower, upper). Use utils.get_hsv_color_ranges() to find them
+ORANGE = ((6, 145, 150), (22, 255, 255))
+YELLOW = ((24, 130, 110), (38, 255, 255))
+PINK = ((150, 80, 120), (176, 255, 255))
+# Stickers of the reference videos: nose, glove and club head, each of a different colour
+MARKERS = {"nose": ORANGE, "glove": YELLOW, "club": PINK}
+# Stickers of the players: the three of the same colour, so they are told apart by where they are
+PLAYER_MARKERS = {"nose": ORANGE, "glove": ORANGE, "club": ORANGE}
+MARKER_COLORS = {"nose": (0, 140, 255), "glove": (0, 255, 255), "club": (255, 0, 255)}  # BGR, only to draw
+MIN_MARKER_AREA = 8          # minimum area of a marker [px]
+MAX_HEAD_MOVE = 0.3          # the nose is searched this close to where it was at address (fraction of the height)
+MAX_REACH = 0.8              # the glove cannot be further than this from where the nose was at address (fraction of the height)
+CLUB_LENGTH_RANGE = (0.6, 1.3)   # distance from the glove to the club head, compared with that distance at address
+SEARCH_RADIUS = 60           # maximum distance between the prediction and the detection, per frame [px]
+MAX_LOST_FRAMES = 12         # frames without detection before the marker is searched in the whole image
+KALMAN_PROCESS_NOISE = 1.0   # larger = the filter follows fast changes of velocity better
+TRAIL_LENGTH = 60            # points of the trajectories drawn on the video
+
+# Club shaft (Canny + Hough), used when the club head is out of the image
+CANNY_LOW = 50
+CANNY_HIGH = 150
+HOUGH_THRESHOLD = 25         # minimum number of votes of a segment
+HOUGH_MAX_GAP = 10           # maximum gap between points of the same segment [px]
+MIN_SHAFT_LENGTH = 50        # minimum length of the segment [px]
+MAX_HANDS_DISTANCE = 12      # maximum distance from the hands to the line of the segment [px]
+MAX_ANGLE_STEP = 15          # the club cannot turn more than this between two frames [degrees]
+
+# ---------------------------------------------------------------- Detection of the P positions
+SMOOTH_SECONDS = 0.025       # window of the moving average applied to the trajectories [s]
+MAX_GAP_SECONDS = 0.06       # a marker lost for less than this is interpolated; for longer, it is "not seen"
+STILL_SPEED_RATIO = 0.02     # the hands are still below this fraction of their maximum speed
+MAX_BACKSWING_SECONDS = 2.0  # the top of the swing is searched this long before the fastest moment
+MAX_DOWNSWING_SECONDS = 0.8  # the impact is searched this long after the top of the swing
+MAX_IMPACT_DISTANCE = 0.15   # the club head must come back this close to where it was at address (fraction of the height)
+POSITIONS = ["P1", "P2", "P4", "P6", "P7"]
+
+# ---------------------------------------------------------------- Live mode
+# In real time there are only a few frames per second, so the swing has to be slow. The P positions are found while
+# the player moves, and every one is compared with the reference at that moment
+LIVE_VIDEO = None            # path of a video used instead of the live camera (only for tests)
+LIVE_MARKERS = {"nose": PINK, "glove": PINK, "club": PINK}   # stickers used in live mode (the three of the same colour)
+LIVE_REFERENCE_FILE = os.path.join(REFERENCE_PATH, "live_reference.json")   # slow swings saved in live mode as reference
+LIVE_REFERENCE_SWINGS = 3    # with fewer swings saved, the live mode compares with the reference of the recorded swings
+LIVE_STILL_SECONDS = 0.5     # the hands are still if in this time...
+LIVE_STILL = 0.02            # ...they move less than this (fraction of the height of the player)
+LIVE_ADDRESS_ANGLE = 25      # at address and at impact the club is closer than this to the vertical [degrees]
+LIVE_DROP = 0.04             # the top (or the impact) has passed when the hands (or the club head) are this far from it (fraction of the height)
+LIVE_MAX_LOST = 4            # frames without seeing the hands or the club before asking the player to go slower
+
+# ---------------------------------------------------------------- Comparison with the reference
+K_VERDE = 2.0                # difference below K_VERDE * sigma -> "bien" (green)
+K_ROJO = 4.0                 # difference above K_ROJO * sigma -> "mal" (red). In between -> "a mejorar"
+
+# Minimum green tolerance of every kind of measure. The reference player repeats his swing with very little
+# variation, and another person cannot be asked to be that close: this is the difference accepted between two people
+TOL_MIN = {
+    "position": 0.05,        # fraction of the height of the player
+    "angle": 10.0,           # degrees
+    "tempo": 0.3,            # backswing / downswing ratio
+    "hands_speed": 1.0,      # m/s
+    "club_speed": 3.0,       # m/s
+    "time": 10.0,            # ms
+}
+FASTER_IS_FINE = ["hands_speed", "club_speed"]   # being faster than the reference is not an error
+
+# Score, from 0 to 10. Every measure gives 1 point inside the green tolerance and loses POINTS_LOSS for every extra
+# tolerance (0.5 points at the red limit), down to MIN_POINTS: a very large error subtracts.
+# The score is the mean of the points, weighted by the position and by the measure
+POINTS_LOSS = 0.5
+MIN_POINTS = -1.0
+PASS_SCORE = 5.0
+POSITION_WEIGHTS = {"P1": 1, "P2": 1, "P4": 3, "P6": 1, "P7": 1}   # the top of the swing is where the level shows most
+MEASURE_WEIGHTS = {
+    "hands_x": 1, "hands_y": 1, "head_x": 1, "head_y": 1,
+    "club": 3,                               # how much the club turns
+    "sway": 0.5, "tilt": 0.5,                # they come from the silhouette, which is less exact than the stickers
+    "tempo": 1, "club_peak": 1,
+    "hands_speed": 3, "club_speed": 3,       # the speed is the result of the whole swing
+}
+
+# Measures compared in every position (all of them are computed, these are the ones shown)
+MEASURES = {
+    "P1": ["hands_x", "hands_y", "tilt"],
+    "P2": ["hands_x", "hands_y", "head_x", "head_y", "sway", "tilt"],
+    "P4": ["hands_x", "hands_y", "head_x", "head_y", "club", "sway", "tilt"],
+    "P6": ["hands_x", "hands_y", "head_x", "head_y", "sway", "tilt"],
+    "P7": ["hands_x", "hands_y", "head_x", "head_y", "club", "sway", "tilt"],
+}
+GLOBAL_MEASURES = ["tempo", "hands_speed", "club_speed", "club_peak"]
