@@ -36,11 +36,12 @@ def get_polygon(contour: np.array) -> np.array:
     return cv2.approxPolyDP(hull, config.POLYGON_EPSILON * cv2.arcLength(hull, True), True)
 
 
-def get_side_ratio(polygon: np.array) -> float:
-    # Shortest side / longest side: 1 in a regular polygon, less if it is seen from one side
+def get_sides(polygon: np.array) -> np.array:
+    """Lengths of the sides of the polygon. In the image a sharp corner looks cut (the tip of a triangle is too
+    thin to be seen), which adds a very short edge to the polygon: those edges are corners, not sides"""
     points = polygon.reshape(-1, 2).astype(float)
-    sides = np.linalg.norm(points - np.roll(points, 1, axis=0), axis=1)
-    return float(sides.min() / sides.max())
+    lengths = np.linalg.norm(points - np.roll(points, 1, axis=0), axis=1)
+    return lengths[lengths > config.MIN_SIDE_LENGTH * lengths.max()]
 
 
 def find_candidates(frame: np.array) -> List[dict]:
@@ -58,10 +59,11 @@ def find_candidates(frame: np.array) -> List[dict]:
         if not min_area < area < max_area:
             continue
         polygon = get_polygon(contour)
-        candidates.append({"contour": contour, "polygon": polygon, "sides": len(polygon),
+        sides = get_sides(polygon)
+        candidates.append({"contour": contour, "polygon": polygon, "sides": len(sides),
                            "solidity": area / cv2.contourArea(cv2.convexHull(contour)),
                            "fill": area / max(cv2.contourArea(polygon), 1),
-                           "side_ratio": get_side_ratio(polygon), "paper": get_paper_around(paper, contour)})
+                           "side_ratio": float(sides.min() / sides.max()), "paper": get_paper_around(paper, contour)})
     return candidates
 
 

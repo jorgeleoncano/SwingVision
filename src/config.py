@@ -40,6 +40,7 @@ SHAPE_AREA = (0.001, 0.10)   # minimum and maximum area of the shape (fraction o
 POLYGON_EPSILON = 0.03       # precision of the polygon that approximates the contour (fraction of its perimeter)
 MIN_SOLIDITY = 0.92          # area of the shape / area of its convex hull: a filled convex polygon has no dents
 MIN_POLYGON_FILL = 0.92      # area of the shape / area of its polygon: a circle does not fill a hexagon
+MIN_SIDE_LENGTH = 0.35       # an edge shorter than this fraction of the longest one is a cut corner, not a side
 MIN_SIDE_RATIO = 0.65        # shortest side / longest side: the polygons are regular (a screen or a door are not)
 PAPER_MAX_SATURATION = 75    # the paper around the shape has less colour than this
 PAPER_MIN_VALUE = 105        # and is brighter than this
