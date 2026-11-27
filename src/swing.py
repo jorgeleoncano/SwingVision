@@ -225,11 +225,24 @@ def find_shaft(gray: np.array, search: np.array, silhouette: np.array, hands: tu
 class SwingTracker:
     KEYS = ["t", "nose", "glove", "club", "detected", "angle", "centre", "tilt", "jpg"]
 
-    def __init__(self, background: np.array, mm_per_px: float = None, fps: float = 30, markers: dict = config.MARKERS):
+    def __init__(self, background: np.array, mm_per_px: float = None, fps: float = 30, markers: dict = config.MARKERS,
+                 everywhere: bool = False):
         self.background = background
         self.mm_per_px = mm_per_px
         self.fps = fps           # nominal frames per second of the source
         self.colors = markers    # colour range of every marker
+        # everywhere = False: the markers are searched only where the image is different from the background.
+        # everywhere = True (live mode): they are searched by their colour in the whole image, so that they are found
+        # whatever is behind them (a pale marker in front of a white wall is hardly different from the wall). Only the
+        # places where the background itself has the colour of a marker are left out
+        self.free = None
+        if everywhere:
+            hsv = cv2.cvtColor(background, cv2.COLOR_BGR2HSV)
+            used = np.zeros(background.shape[:2], np.uint8)
+            for color_range in set(markers.values()):
+                used = cv2.bitwise_or(used, cv2.inRange(hsv, *color_range))
+            size = 2 * config.BACKGROUND_COLOR_MARGIN + 1
+            self.free = cv2.bitwise_not(cv2.dilate(used, np.ones((size, size), np.uint8)))
         self.trails = {name: [] for name in ["glove", "club"]}
         self.silhouette, self.segment = None, None
         self.n_blobs = 0         # regions with the colour of a sticker seen in the last frame
@@ -323,7 +336,8 @@ class SwingTracker:
         # The markers and the shaft are only searched where something has changed with respect to the background
         search = cv2.dilate(foreground, np.ones((5, 5), np.uint8))
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-        blobs = {color_range: find_blobs(hsv, search, color_range) for color_range in set(self.colors.values())}
+        where = self.free if self.free is not None else search
+        blobs = {color_range: find_blobs(hsv, where, color_range) for color_range in set(self.colors.values())}
         self.n_blobs = sum(len(found) for found in blobs.values())
         found = self.find_markers(blobs, steps)
         for name, marker in self.markers.items():

@@ -154,7 +154,7 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
             background_frames.append(frame.copy())
             lines.append(("Capturando el fondo: escena vacia", yellow))
             if len(background_frames) >= n_background:
-                tracker = SwingTracker(build_background(background_frames), None, fps, config.LIVE_MARKERS)
+                tracker = SwingTracker(build_background(background_frames), None, fps, config.LIVE_MARKERS, everywhere=True)
                 background_frames = None
         elif tracker is None:
             lines.append(("Deja la escena vacia y pulsa 'b'", yellow))

@@ -105,7 +105,11 @@ POSITIONS = ["P1", "P2", "P4", "P6", "P7"]
 # In real time there are only a few frames per second, so the swing has to be slow. The P positions are found while
 # the player moves, and every one is compared with the reference at that moment
 LIVE_VIDEO = None            # path of a video used instead of the live camera (only for tests)
-LIVE_MARKERS = {"nose": PINK, "glove": PINK, "club": PINK}   # stickers used in live mode (the three of the same colour)
+# Markers of the live mode: the three of fluorescent pink. The range is wider than PINK because, in front of a bright
+# wall or when the marker moves, the camera washes the colour out (same hue, much less saturation)
+LIVE_PINK = ((145, 40, 100), (176, 255, 255))
+LIVE_MARKERS = {"nose": LIVE_PINK, "glove": LIVE_PINK, "club": LIVE_PINK}
+BACKGROUND_COLOR_MARGIN = 15  # in live mode a marker is not searched closer than this to a place of the background with its colour [px]
 LIVE_REFERENCE_FILE = os.path.join(REFERENCE_PATH, "live_reference.json")   # slow swings saved in live mode as reference
 LIVE_REFERENCE_SWINGS = 3    # with fewer swings saved, the live mode compares with the reference of the recorded swings
 LIVE_STILL_SECONDS = 0.5     # the hands are still if in this time...
