@@ -27,31 +27,20 @@ SQUARE_SIZE = 25             # side of a square [mm]
 MM_PER_PX = 3.4              # scale in the plane of the player, at the working size. Here: golf ball of 42.67 mm = 12.5 px (None = chessboard)
 
 # ---------------------------------------------------------------- Security system
-# Code of every player: the colours of the four cards, in order
+# Code of every player: the shapes of the four cards, in order
 USERS = {
-    "jorge": ["red", "blue", "green", "black"],
-    "alex": ["black", "green", "red", "blue"],
+    "jorge": ["pentagono", "cuadrado", "triangulo", "hexagono"],
+    "alex": ["hexagono", "triangulo", "pentagono", "cuadrado"],
 }
-# Every card has a filled regular polygon on white paper. The colour says which card it is and the shape has to
-# confirm it: number of sides of the polygon of every colour
-SHAPE_SIDES = {"green": 3, "blue": 4, "red": 5, "black": 6}
+# Every card has a black regular polygon printed on white paper. It is recognised by its number of sides
 SHAPE_NAMES = {3: "triangulo", 4: "cuadrado", 5: "pentagono", 6: "hexagono"}
-COLOR_NAMES = {"red": "rojo", "green": "verde", "blue": "azul", "black": "negro"}
-# Hue ranges (OpenCV: 0-179) of the coloured shapes. Red is at both ends of the hue circle
-SHAPE_HUES = {
-    "red": [(0, 4), (160, 179)],
-    "green": [(40, 90)],
-    "blue": [(95, 140)],
-}
-COLOR_MIN_SATURATION = 90    # coloured ink is more saturated than this (S channel)
-COLOR_MIN_VALUE = 50         # and brighter than this (V channel)
-BLACK_MAX_VALUE = 85         # black ink is darker than this...
-BLACK_MAX_CHROMA = 35        # ...and has no colour: largest channel - smallest channel (a dark blue shape is dark, but has colour)
+INK_MAX_VALUE = 85           # black ink is darker than this (V channel)...
+INK_MAX_CHROMA = 35          # ...and has no colour: largest channel - smallest channel
 SHAPE_AREA = (0.001, 0.10)   # minimum and maximum area of the shape (fraction of the image)
 POLYGON_EPSILON = 0.03       # precision of the polygon that approximates the contour (fraction of its perimeter)
 MIN_SOLIDITY = 0.92          # area of the shape / area of its convex hull: a filled convex polygon has no dents
 MIN_POLYGON_FILL = 0.92      # area of the shape / area of its polygon: a circle does not fill a hexagon
-MIN_SIDE_RATIO = 0.5         # shortest side / longest side: the polygons of the cards are regular
+MIN_SIDE_RATIO = 0.65        # shortest side / longest side: the polygons are regular (a screen or a door are not)
 PAPER_MAX_SATURATION = 75    # the paper around the shape has less colour than this
 PAPER_MIN_VALUE = 105        # and is brighter than this
 MIN_PAPER_AROUND = 0.65      # fraction of the pixels around the shape that must look like paper

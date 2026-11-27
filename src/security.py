@@ -6,20 +6,12 @@ import config
 from utils import draw_text
 
 
-def get_color_masks(hsv: np.array) -> dict:
-    masks = {}
-    for color, ranges in config.SHAPE_HUES.items():
-        mask = np.zeros(hsv.shape[:2], np.uint8)
-        for low, high in ranges:
-            in_range = cv2.inRange(hsv, (low, config.COLOR_MIN_SATURATION, config.COLOR_MIN_VALUE), (high, 255, 255))
-            mask = cv2.bitwise_or(mask, in_range)
-        masks[color] = mask
-    # Black is dark and has no colour. The saturation cannot be used: in a very dark pixel it is only noise, so the
-    # difference between its largest and its smallest channel (saturation * value) is used instead
+def get_ink_mask(hsv: np.array) -> np.array:
+    # Black ink is dark and has no colour. The saturation cannot be used: in a very dark pixel it is only noise, so
+    # the difference between its largest and its smallest channel (saturation * value) is used instead
     chroma = hsv[:, :, 1].astype(np.uint16) * hsv[:, :, 2] // 255
-    black = (hsv[:, :, 2] <= config.BLACK_MAX_VALUE) & (chroma <= config.BLACK_MAX_CHROMA)
-    masks["black"] = black.astype(np.uint8) * 255
-    return masks
+    ink = (hsv[:, :, 2] <= config.INK_MAX_VALUE) & (chroma <= config.INK_MAX_CHROMA)
+    return ink.astype(np.uint8) * 255
 
 
 def get_paper_mask(hsv: np.array) -> np.array:
@@ -52,60 +44,55 @@ def get_side_ratio(polygon: np.array) -> float:
 
 
 def find_candidates(frame: np.array) -> List[dict]:
-    """Every blob with the colour and the size of a shape, with the values of the checks of a card"""
+    """Every dark blob with the size of a shape, with the values of the checks of a card"""
     hsv = cv2.cvtColor(cv2.GaussianBlur(frame, (3, 3), 0), cv2.COLOR_BGR2HSV)
     paper = get_paper_mask(hsv)
     min_area, max_area = config.SHAPE_AREA[0] * paper.size, config.SHAPE_AREA[1] * paper.size
+    # The opening removes thin lines and isolated pixels, only the filled shapes are left
+    mask = cv2.morphologyEx(get_ink_mask(hsv), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     candidates = []
-    for color, mask in get_color_masks(hsv).items():
-        # The opening removes thin lines and isolated pixels, only the filled shapes are left
-        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        for contour in contours:
-            area = cv2.contourArea(contour)
-            if not min_area < area < max_area:
-                continue
-            polygon = get_polygon(contour)
-            candidates.append({"color": color, "contour": contour, "polygon": polygon, "sides": len(polygon),
-                               "solidity": area / cv2.contourArea(cv2.convexHull(contour)),
-                               "fill": area / max(cv2.contourArea(polygon), 1),
-                               "side_ratio": get_side_ratio(polygon), "paper": get_paper_around(paper, contour)})
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        if not min_area < area < max_area:
+            continue
+        polygon = get_polygon(contour)
+        candidates.append({"contour": contour, "polygon": polygon, "sides": len(polygon),
+                           "solidity": area / cv2.contourArea(cv2.convexHull(contour)),
+                           "fill": area / max(cv2.contourArea(polygon), 1),
+                           "side_ratio": get_side_ratio(polygon), "paper": get_paper_around(paper, contour)})
     return candidates
 
 
 def is_card(candidate: dict) -> bool:
-    """A card is a filled regular polygon on white paper, with the number of sides of its colour"""
-    return (candidate["sides"] == config.SHAPE_SIDES[candidate["color"]]
+    """A card is a filled regular polygon of 3 to 6 sides on white paper"""
+    return (candidate["sides"] in config.SHAPE_NAMES
             and candidate["solidity"] > config.MIN_SOLIDITY and candidate["fill"] > config.MIN_POLYGON_FILL
             and candidate["side_ratio"] > config.MIN_SIDE_RATIO and candidate["paper"] > config.MIN_PAPER_AROUND)
 
 
 def detect_card(frame: np.array):
-    """Detects the card shown to the camera: a polygon of a colour on white paper, with the sides of that colour
+    """Detects the card shown to the camera: a black regular polygon on white paper
 
     Returns:
-        tuple: color (str or None), polygon (vertices or None)
+        tuple: shape (str or None, the name of the polygon), polygon (vertices or None)
     """
     cards = [candidate for candidate in find_candidates(frame) if is_card(candidate)]
     if len(cards) == 0:
         return None, None
     card = max(cards, key=lambda candidate: cv2.contourArea(candidate["contour"]))
-    return card["color"], card["polygon"]
+    return config.SHAPE_NAMES[card["sides"]], card["polygon"]
 
 
-def get_card_name(color: str) -> str:
-    return f"{config.SHAPE_NAMES[config.SHAPE_SIDES[color]]} {config.COLOR_NAMES[color]}"
-
-
-def draw_detection(frame: np.array, color, polygon) -> np.array:
+def draw_detection(frame: np.array, shape, polygon) -> np.array:
     if polygon is None:
         return frame
     cv2.polylines(frame, [polygon], True, (0, 255, 255), 2)
     for x, y in polygon.reshape(-1, 2):
         cv2.circle(frame, (int(x), int(y)), 4, (255, 0, 255), -1)
     x, y, w, h = cv2.boundingRect(polygon)
-    draw_text(frame, get_card_name(color), (x, max(y - 10, 20)), (0, 255, 0))
+    draw_text(frame, shape, (x, max(y - 10, 20)), (0, 255, 0))
     return frame
 
 
@@ -131,7 +118,7 @@ class SequenceDecoder:
         self.released = True     # True when the previous card has already been taken away
         self.last_time = None    # time of the last accepted card
 
-    def update(self, color, now: float) -> str:
+    def update(self, shape, now: float) -> str:
         if self.state == "granted":
             return self.state
 
@@ -139,7 +126,7 @@ class SequenceDecoder:
         if self.sequence and now - self.last_time > self.timeout:
             self.reset()
 
-        if color is None:
+        if shape is None:
             # One frame without card can be a detection failure: the card has been taken away after several
             self.empty_count += 1
             if self.empty_count >= self.release_frames:
@@ -149,16 +136,16 @@ class SequenceDecoder:
             return self.state
 
         self.empty_count = 0
-        if color == self.candidate:
+        if shape == self.candidate:
             self.count += 1
         else:
-            self.candidate = color
+            self.candidate = shape
             self.count = 1
 
         # A card is accepted only once: it must be stable and the previous card must have been taken away
         if self.released and self.count >= self.accept_frames:
             self.state = "waiting"
-            self.sequence.append(color)
+            self.sequence.append(shape)
             self.released = False
             self.last_time = now
             if len(self.sequence) == self.length:
@@ -180,6 +167,5 @@ class SequenceDecoder:
         elif self.state == "denied":
             draw_text(frame, "Acceso denegado: secuencia incorrecta", (10, 60), (0, 0, 255), 0.8)
         else:
-            names = " ".join(config.COLOR_NAMES[color] for color in self.sequence)
-            draw_text(frame, f"Secuencia {len(self.sequence)}/{self.length}: {names}", (10, 60), (255, 255, 255), 0.8)
+            draw_text(frame, f"Secuencia {len(self.sequence)}/{self.length}: {' '.join(self.sequence)}", (10, 60), (255, 255, 255), 0.8)
         return frame

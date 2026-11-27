@@ -57,12 +57,12 @@ def run_security(source, calib: dict, fps_counter: FPSCounter, out=None):
         if not ret:
             break
         frame = prepare_frame(frame, calib)
-        color, polygon = detect_card(frame)
+        shape, polygon = detect_card(frame)
         # Live: real time. Video file: time of the frame (30 fps)
-        decoder.update(color, time.time() if live else i / 30)
+        decoder.update(shape, time.time() if live else i / 30)
         i += 1
 
-        draw_detection(frame, color, polygon)
+        draw_detection(frame, shape, polygon)
         decoder.draw(frame)
         draw_text(frame, "Muestra las 4 tarjetas de tu codigo ('r' = borrar)", (10, frame.shape[0] - 15), scale=0.5, thickness=1)
         fps_counter.draw(frame)
