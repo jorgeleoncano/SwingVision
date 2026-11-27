@@ -96,6 +96,7 @@ Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K
 - La referencia y los jugadores se graban con el mismo montaje.
 - Si un vídeo se guarda con el efecto de cámara lenta aplicado, se indica en `TIME_STRETCH` (en `config.py`) cuántas veces va más lento.
 - En el modo en directo la cabeza se marca con unas gafas cubiertas con el mismo color que las otras dos marcas. El tracker une los trozos que se ven de las gafas en un solo marcador.
+- En el modo en directo las tres marcas son de color rosa fosforito y se buscan por su color en toda la imagen, no solo donde la imagen cambia respecto al fondo. Así se siguen encontrando delante de una pared blanca, donde la cámara las ve mucho más pálidas. Solo se descartan las zonas donde el fondo ya es rosa, así que no puede haber nada más de ese color moviéndose en la imagen.
 - Para el modo en directo: una cámara fija conectada al portátil, de frente al jugador y con el cuerpo entero y el palo dentro de la imagen. El swing tiene que durar unos 6 u 8 segundos.
 
 ## Nota
