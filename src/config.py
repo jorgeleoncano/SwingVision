@@ -73,6 +73,7 @@ MARKERS = {"nose": ORANGE, "glove": YELLOW, "club": PINK}
 PLAYER_MARKERS = {"nose": ORANGE, "glove": ORANGE, "club": ORANGE}
 MARKER_COLORS = {"nose": (0, 140, 255), "glove": (0, 255, 255), "club": (255, 0, 255)}  # BGR, only to draw
 MIN_MARKER_AREA = 8          # minimum area of a marker [px]
+HEAD_RADIUS = 0.06           # pieces of the marker of the head (glasses) closer than this to its centre are joined (fraction of the height)
 MAX_HEAD_MOVE = 0.3          # the nose is searched this close to where it was at address (fraction of the height)
 MAX_REACH = 0.8              # the glove cannot be further than this from where the nose was at address (fraction of the height)
 CLUB_LENGTH_RANGE = (0.6, 1.3)   # distance from the glove to the club head, compared with that distance at address

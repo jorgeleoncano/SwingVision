@@ -140,6 +140,16 @@ def find_blobs(hsv: np.array, search: np.array, color_range: tuple) -> List[dict
     return blobs
 
 
+def merge_blobs(blobs: List[dict]) -> dict:
+    """One blob with all the pieces of a marker that is seen in several parts"""
+    area = sum(blob["area"] for blob in blobs)
+    centre = tuple(sum(blob["centre"][k] * blob["area"] for blob in blobs) / area for k in (0, 1))
+    x0, y0 = min(blob["box"][0] for blob in blobs), min(blob["box"][1] for blob in blobs)
+    x1 = max(blob["box"][0] + blob["box"][2] for blob in blobs)
+    y1 = max(blob["box"][1] + blob["box"][3] for blob in blobs)
+    return {"centre": centre, "area": area, "box": (x0, y0, x1 - x0, y1 - y0)}
+
+
 def get_distance(a: tuple, b: tuple) -> float:
     return float(np.hypot(a[0] - b[0], a[1] - b[1]))
 
@@ -248,9 +258,22 @@ class SwingTracker:
             above = [blob for blob in blobs[self.colors["nose"]] if blob["centre"][1] < glove["box"][1]]
             below = [blob for blob in blobs[self.colors["club"]] if blob["centre"][1] > glove["box"][1] + glove["box"][3]]
             if above and below:
-                return {"glove": glove, "nose": max(above, key=lambda blob: blob["area"]),
-                        "club": max(below, key=lambda blob: blob["area"])}
+                nose, club = max(above, key=lambda blob: blob["area"]), max(below, key=lambda blob: blob["area"])
+                # The marker of the head can be seen in several pieces (glasses): they are one marker
+                radius = config.HEAD_RADIUS * (club["centre"][1] - nose["centre"][1])
+                nose = merge_blobs([blob for blob in above if get_distance(blob["centre"], nose["centre"]) <= radius])
+                return {"glove": glove, "nose": nose, "club": club}
         return None
+
+    def join_head(self, blobs: dict):
+        """Joins in one blob the pieces of the marker of the head, so that a piece is never taken for the glove or
+        for the club head (the three markers can have the same colour)"""
+        nose, club = self.address["nose"]["centre"], self.address["club"]["centre"]
+        centre = self.markers["nose"].position if self.markers["nose"].is_followed() else nose
+        color = self.colors["nose"]
+        near = [blob for blob in blobs[color] if get_distance(blob["centre"], centre) < config.HEAD_RADIUS * (club[1] - nose[1])]
+        if len(near) > 1:
+            blobs[color] = [blob for blob in blobs[color] if not any(blob is piece for piece in near)] + [merge_blobs(near)]
 
     def can_be(self, name: str, blob: dict) -> bool:
         """What the body allows: with stickers of the same colour, it is what tells them apart"""
@@ -273,6 +296,7 @@ class SwingTracker:
         followed = [name for name, marker in self.markers.items() if marker.is_followed()]
         for name in followed:
             self.markers[name].predict(steps)
+        self.join_head(blobs)
         # The closest pairs (marker, blob) are joined first, so that a blob is never given to two markers
         pairs = []
         for name in followed:
