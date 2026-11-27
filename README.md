@@ -9,7 +9,7 @@ SwingVision compara el swing de golf de un jugador con un swing de referencia y 
 ## Cómo funciona
 
 1. **Calibración** (*offline*): tablero de ajedrez, como en la Práctica 2. Corrige la distorsión de la cámara.
-2. **Sistema de seguridad**: el jugador enseña cuatro tarjetas, cada una con una forma de un color: triángulo verde, cuadrado azul, pentágono rojo y hexágono negro. Una tarjeta se acepta si coinciden el color y el número de lados de la forma (el contorno se aproxima por un polígono), y si tiene papel blanco alrededor. Si la secuencia es su código, entra.
+2. **Sistema de seguridad**: el jugador enseña cuatro tarjetas, cada una con una forma negra impresa en papel blanco: triángulo, cuadrado, pentágono y hexágono. La forma se reconoce por su número de lados: el contorno se aproxima por un polígono y se cuentan sus vértices. Además tiene que ser una forma rellena, regular y con papel blanco alrededor. Si la secuencia es su código, entra.
 3. **Segmentación**: se resta el fondo (la escena vacía) para obtener la silueta del jugador. Se corrige el parpadeo de la luz, que aparece al grabar a cámara lenta, y se quitan las sombras.
 4. **Tracker**: sigue tres pegatinas de color (nariz, guante y cabeza del palo) con *bounding boxes* y un filtro de Kalman para cada una. Cuando la cabeza del palo se sale de la imagen, el ángulo del palo se mide con la varilla (Canny + Hough).
 5. **Posiciones P**: encuentra P1 (address), P2, P4 (cima), P6 y P7 (impacto) a partir de las trayectorias.
@@ -32,7 +32,7 @@ El sistema tiene dos modos, que usan el mismo tracker, las mismas medidas y la m
 │   ├── config.py                # TODOS los parámetros: códigos, colores, umbrales, tolerancias y pesos de la nota
 │   ├── utils.py                 # funciones de las prácticas (show_images, read_video, draw_lines...)
 │   ├── calibration.py           # calibración y corrección de la distorsión
-│   ├── security.py              # detector de formas de color y decodificador de secuencias
+│   ├── security.py              # detector de formas y decodificador de secuencias
 │   ├── swing.py                 # segmentación, tracker, posiciones P y medidas
 │   ├── comparison.py            # referencia, comparación, nota y salida de vídeo
 │   ├── main.py                  # el sistema completo
@@ -95,6 +95,7 @@ Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K
 - Tres pegatinas: nariz, guante y cabeza del palo. Pueden ser de tres colores distintos o las tres del mismo color.
 - La referencia y los jugadores se graban con el mismo montaje.
 - Si un vídeo se guarda con el efecto de cámara lenta aplicado, se indica en `TIME_STRETCH` (en `config.py`) cuántas veces va más lento.
+- En el modo en directo la cabeza se marca con unas gafas cubiertas con el mismo color que las otras dos marcas. El tracker une los trozos que se ven de las gafas en un solo marcador.
 - Para el modo en directo: una cámara fija conectada al portátil, de frente al jugador y con el cuerpo entero y el palo dentro de la imagen. El swing tiene que durar unos 6 u 8 segundos.
 
 ## Nota
