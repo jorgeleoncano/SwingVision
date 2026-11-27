@@ -4,7 +4,7 @@ import cv2
 import config
 from utils import draw_text
 from calibration import prepare_frame
-from security import find_candidates, is_pennant, detect_flag, draw_detection, SequenceDecoder
+from security import find_candidates, is_card, detect_card, draw_detection, SequenceDecoder
 from main import open_source
 
 # Test of the security block alone, with the real cards and the real camera.
@@ -13,11 +13,11 @@ from main import open_source
 
 
 def describe(candidate: dict) -> str:
-    # Values compared with MIN_TRIANGULARITY, MIN_PAPER_AROUND and MIN_POLE_LENGTH
+    # Values compared with SHAPE_SIDES, MIN_SOLIDITY, MIN_POLYGON_FILL, MIN_SIDE_RATIO and MIN_PAPER_AROUND
     x, y, w, h = cv2.boundingRect(candidate["contour"])
-    return (f"{candidate['color']} ({x},{y}) area {cv2.contourArea(candidate['contour']):.0f} | "
-            f"triangularity {candidate['triangularity']:.2f} | paper {candidate['paper']:.2f} | "
-            f"pole {'yes' if candidate['pole'] is not None else 'no'}")
+    return (f"{candidate['color']} ({x},{y}) area {cv2.contourArea(candidate['contour']):.0f} | sides {candidate['sides']} | "
+            f"solidity {candidate['solidity']:.2f} | fill {candidate['fill']:.2f} | side ratio {candidate['side_ratio']:.2f} | "
+            f"paper {candidate['paper']:.2f}")
 
 
 def main(source=config.CAMERA_INDEX):
@@ -32,16 +32,16 @@ def main(source=config.CAMERA_INDEX):
             break
         frame = prepare_frame(frame, None)   # no calibration here: only the detector is being tested
         original = frame.copy()
-        color, pennant, pole = detect_flag(frame)
+        color, polygon = detect_card(frame)
         decoder.update(color, time.time())
 
-        # The candidates closest to being a pennant, to see which check fails
-        candidates = sorted(find_candidates(frame), key=lambda c: c["triangularity"] * c["paper"], reverse=True)[:3]
-        lines = [describe(candidate) for candidate in candidates] if candidates else ["No blob with the colour and size of a pennant"]
+        # The largest candidates, to see which check fails
+        candidates = sorted(find_candidates(frame), key=lambda c: cv2.contourArea(c["contour"]), reverse=True)[:3]
+        lines = [describe(candidate) for candidate in candidates] if candidates else ["No blob with the colour and size of a shape"]
         for candidate in candidates:
-            cv2.drawContours(frame, [candidate["contour"]], -1, (0, 255, 0) if is_pennant(candidate) else (0, 0, 255), 1)
+            cv2.drawContours(frame, [candidate["contour"]], -1, (0, 255, 0) if is_card(candidate) else (0, 0, 255), 1)
 
-        draw_detection(frame, color, pennant, pole)
+        draw_detection(frame, color, polygon)
         decoder.draw(frame)
         for k, line in enumerate(lines):
             draw_text(frame, line, (10, frame.shape[0] - 15 - 22 * k), scale=0.5, thickness=1)

@@ -27,13 +27,18 @@ SQUARE_SIZE = 25             # side of a square [mm]
 MM_PER_PX = 3.4              # scale in the plane of the player, at the working size. Here: golf ball of 42.67 mm = 12.5 px (None = chessboard)
 
 # ---------------------------------------------------------------- Security system
-# Code of every player: the colours of the four flags, in order
+# Code of every player: the colours of the four cards, in order
 USERS = {
     "jorge": ["red", "blue", "green", "black"],
     "alex": ["black", "green", "red", "blue"],
 }
-# Hue ranges (OpenCV: 0-179) of the coloured pennants. Red is at both ends of the hue circle
-FLAG_HUES = {
+# Every card has a filled regular polygon on white paper. The colour says which card it is and the shape has to
+# confirm it: number of sides of the polygon of every colour
+SHAPE_SIDES = {"green": 3, "blue": 4, "red": 5, "black": 6}
+SHAPE_NAMES = {3: "triangulo", 4: "cuadrado", 5: "pentagono", 6: "hexagono"}
+COLOR_NAMES = {"red": "rojo", "green": "verde", "blue": "azul", "black": "negro"}
+# Hue ranges (OpenCV: 0-179) of the coloured shapes. Red is at both ends of the hue circle
+SHAPE_HUES = {
     "red": [(0, 4), (160, 179)],
     "green": [(40, 90)],
     "blue": [(95, 140)],
@@ -41,19 +46,18 @@ FLAG_HUES = {
 COLOR_MIN_SATURATION = 90    # coloured ink is more saturated than this (S channel)
 COLOR_MIN_VALUE = 50         # and brighter than this (V channel)
 BLACK_MAX_VALUE = 85         # black ink is darker than this...
-BLACK_MAX_SATURATION = 110   # ...and less saturated than this (a dark blue pennant is dark, but saturated)
-PENNANT_AREA = (0.0004, 0.02)  # minimum and maximum area of the pennant (fraction of the image)
-MIN_TRIANGULARITY = 0.70     # area of the pennant / area of the smallest triangle around it
-PAPER_MAX_SATURATION = 75    # the paper around the pennant has less colour than this
+BLACK_MAX_CHROMA = 35        # ...and has no colour: largest channel - smallest channel (a dark blue shape is dark, but has colour)
+SHAPE_AREA = (0.001, 0.10)   # minimum and maximum area of the shape (fraction of the image)
+POLYGON_EPSILON = 0.03       # precision of the polygon that approximates the contour (fraction of its perimeter)
+MIN_SOLIDITY = 0.92          # area of the shape / area of its convex hull: a filled convex polygon has no dents
+MIN_POLYGON_FILL = 0.92      # area of the shape / area of its polygon: a circle does not fill a hexagon
+MIN_SIDE_RATIO = 0.5         # shortest side / longest side: the polygons of the cards are regular
+PAPER_MAX_SATURATION = 75    # the paper around the shape has less colour than this
 PAPER_MIN_VALUE = 105        # and is brighter than this
-MIN_PAPER_AROUND = 0.65      # fraction of the pixels around the pennant that must look like paper
-POLE_BLOCK_SIZE = 21         # neighbourhood of the adaptive threshold that finds the ink of the pole [px]
-POLE_OFFSET = 10             # the ink is this much darker than the mean of its neighbourhood
-MIN_POLE_LENGTH = 1.1        # minimum length of the pole / size of the pennant
-MIN_PAPER_BESIDE_POLE = 0.5  # fraction of paper on each side of the pole
-ACCEPT_FRAMES = 8            # frames with the same flag needed to accept it
-RELEASE_FRAMES = 5           # consecutive frames without any flag needed before accepting the next one
-SEQUENCE_TIMEOUT = 10        # seconds without showing a flag before the sequence is forgotten
+MIN_PAPER_AROUND = 0.65      # fraction of the pixels around the shape that must look like paper
+ACCEPT_FRAMES = 8            # frames with the same card needed to accept it
+RELEASE_FRAMES = 5           # consecutive frames without any card needed before accepting the next one
+SEQUENCE_TIMEOUT = 10        # seconds without showing a card before the sequence is forgotten
 
 # ---------------------------------------------------------------- Player segmentation
 DIFF_THRESHOLD = 16          # minimum difference with the background to be foreground (0-255)

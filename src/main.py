@@ -7,7 +7,7 @@ import numpy as np
 import config
 from utils import draw_text, fit_frame
 from calibration import load_calibration, prepare_frame, get_scale
-from security import detect_flag, draw_detection, SequenceDecoder
+from security import detect_card, draw_detection, SequenceDecoder
 from swing import SwingTracker, LivePositions, build_background, get_background, detect_positions, compute_measures, get_tracking_quality
 from comparison import load_reference, compare, summarise, print_report, save_results, live_lines, LEVEL_COLORS
 from comparison import load_live_reference, save_live_reference, get_live_reference
@@ -57,12 +57,12 @@ def run_security(source, calib: dict, fps_counter: FPSCounter, out=None):
         if not ret:
             break
         frame = prepare_frame(frame, calib)
-        color, pennant, pole = detect_flag(frame)
+        color, polygon = detect_card(frame)
         # Live: real time. Video file: time of the frame (30 fps)
         decoder.update(color, time.time() if live else i / 30)
         i += 1
 
-        draw_detection(frame, color, pennant, pole)
+        draw_detection(frame, color, polygon)
         decoder.draw(frame)
         draw_text(frame, "Muestra las 4 tarjetas de tu codigo ('r' = borrar)", (10, frame.shape[0] - 15), scale=0.5, thickness=1)
         fps_counter.draw(frame)
