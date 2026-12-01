@@ -347,7 +347,15 @@ class SwingTracker:
         shortest, longest = config.LIVE_CLUB_LENGTH_RANGE if self.careful else config.CLUB_LENGTH_RANGE
         return shortest < ratio < longest
 
-    def find_lost(self, found: dict, free: List[dict], lost: List[str]):
+    def can_turn(self, hands: tuple, blob: dict, steps: int) -> bool:
+        """The club cannot jump: since its angle was seen for the last time it can only have turned MAX_ANGLE_STEP in
+        every frame. A blob in another direction is not the club head (it can be tape at the grip, or skin)"""
+        if self.last_angle is None:
+            return True
+        turn = abs((get_angle(hands, blob["centre"]) - self.last_angle + 180) % 360 - 180)
+        return turn <= min(config.MAX_ANGLE_STEP * (self.angle_age + steps), 180)
+
+    def find_lost(self, found: dict, free: List[dict], lost: List[str], steps: int):
         """Markers that are not where the filter predicts: they are found again by what the body allows. The hands and
         the club head have the same colour, and a blob is only taken when it is clear which of the two it is"""
         glove, club = self.markers["glove"], self.markers["club"]
@@ -379,7 +387,7 @@ class SwingTracker:
                 found["glove"] = min(hands, key=lambda blob: get_distance(blob["centre"], glove.seen))
         elif "club" in lost:
             where = found["glove"]["centre"] if "glove" in found else glove.position
-            heads = [blob for blob in free if self.can_be("club", blob, where)]
+            heads = [blob for blob in free if self.can_be("club", blob, where) and self.can_turn(where, blob, steps)]
             if heads:
                 found["club"] = max(heads, key=lambda blob: blob["area"])
 
@@ -441,7 +449,7 @@ class SwingTracker:
         # The hands or the club head not found near where the filter predicts (or lost for long) are searched by what
         # the body allows, and their filters start again where they are found
         lost = [name for name in ("glove", "club") if name not in found]
-        self.find_lost(found, free("glove"), lost)
+        self.find_lost(found, free("glove"), lost, steps)
         for name in lost:
             if name in found:
                 self.markers[name].restart()
