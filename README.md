@@ -9,7 +9,7 @@ SwingVision compara el swing de golf de un jugador con un swing de referencia y 
 ## Cómo funciona
 
 1. **Calibración** (*offline*): tablero de ajedrez, como en la Práctica 2. Corrige la distorsión de la cámara.
-2. **Sistema de seguridad**: el jugador enseña cuatro tarjetas, cada una con una forma negra impresa en papel blanco: triángulo, cuadrado, pentágono y hexágono. La forma se reconoce por su número de lados: el contorno se aproxima por un polígono y se cuentan sus vértices. Además tiene que ser una forma rellena, regular y con papel blanco alrededor. Si la secuencia es su código, entra.
+2. **Sistema de seguridad**: el jugador enseña cuatro tarjetas, cada una con una forma negra impresa en papel blanco: triángulo, cuadrado, pentágono y hexágono. La forma se reconoce por su número de lados: el contorno se aproxima por un polígono y se cuentan sus vértices. El borde de la forma se busca donde el brillo está a medio camino entre la tinta y el papel de alrededor, para que no dependa de la luz ni de lo oscura que salga la impresión. Además tiene que ser una forma rellena, regular y con papel blanco alrededor. Si la secuencia es su código, entra.
 3. **Segmentación**: se resta el fondo (la escena vacía) para obtener la silueta del jugador. Se corrige el parpadeo de la luz, que aparece al grabar a cámara lenta, y se quitan las sombras.
 4. **Tracker**: sigue tres pegatinas de color (nariz, guante y cabeza del palo) con *bounding boxes* y un filtro de Kalman para cada una. Cuando la cabeza del palo se sale de la imagen, el ángulo del palo se mide con la varilla (Canny + Hough).
 5. **Posiciones P**: encuentra P1 (address), P2, P4 (cima), P6 y P7 (impacto) a partir de las trayectorias.
@@ -81,7 +81,7 @@ python main.py
 
 1. **Tarjetas**: el jugador enseña su código a la cámara. `r` borra la secuencia.
 2. **Directo**: con la escena vacía se pulsa `b` para capturar el fondo. El jugador se coloca en el address y se queda quieto hasta que aparece P1. Después hace el swing despacio. `r` empieza otro swing y `q` termina esta parte.
-   El directo puede tener su propia referencia: al terminar un swing, `g` lo guarda como referencia y `x` la borra. Con 3 swings guardados, el directo compara con ellos en lugar de con los swings de la cancha. Así la referencia y el jugador se ven con la misma cámara, desde el mismo sitio y a la misma velocidad.
+   El directo puede tener su propia referencia: al terminar un swing, `g` lo guarda como referencia y `x` la borra. Hasta que no hay 3 swings guardados, el directo solo muestra las posiciones que encuentra, sin valorarlas. Con 3 guardados, compara con ellos. Así la referencia y el jugador se ven con la misma cámara, desde el mismo sitio y a la misma velocidad.
 3. **Swing grabado**: si en `SWING_VIDEO` (en `config.py`) está la ruta de un vídeo a cámara lenta, se analiza completo.
 
 La cámara se elige con `CAMERA_INDEX` y las pegatinas del modo en directo con `LIVE_MARKERS`. Con `RECORD_FILE` la sesión se guarda en vídeo.
@@ -96,6 +96,8 @@ Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K
 - La referencia y los jugadores se graban con el mismo montaje.
 - Si un vídeo se guarda con el efecto de cámara lenta aplicado, se indica en `TIME_STRETCH` (en `config.py`) cuántas veces va más lento.
 - En el modo en directo la cabeza se marca con unas gafas cubiertas con el mismo color que las otras dos marcas. El tracker une los trozos que se ven de las gafas en un solo marcador.
+- Las manos y la cabeza del palo llevan una marca del mismo color. Para no confundirlas, las manos se buscan más cerca que la longitud del palo de donde estaban, y una marca perdida solo se vuelve a coger cuando está claro cuál de las dos es. Aun así, si las dos se pierden a la vez más de un segundo, puede tardar en recuperarlas: las marcas tienen que ser grandes.
+- En directo se guarda en `results/<usuario>/directo.avi` lo que ve la cámara, sin dibujos, para poder repetir una sesión.
 - En el modo en directo las tres marcas son de color rosa fosforito y se buscan por su color en toda la imagen, no solo donde la imagen cambia respecto al fondo. Así se siguen encontrando delante de una pared blanca, donde la cámara las ve mucho más pálidas. Solo se descartan las zonas donde el fondo ya es rosa, así que no puede haber nada más de ese color moviéndose en la imagen.
 - Para el modo en directo: una cámara fija conectada al portátil, de frente al jugador y con el cuerpo entero y el palo dentro de la imagen. El swing tiene que durar unos 6 u 8 segundos.
 
