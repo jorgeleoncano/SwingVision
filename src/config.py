@@ -46,8 +46,8 @@ MIN_SIDE_RATIO = 0.65        # shortest side / longest side: the polygons are re
 MIN_RADIUS_RATIO = 0.75      # nearest vertex / furthest vertex from the centre: the polygons are regular (measured: 0.95 in a card, 0.55 in a shoe)
 PAPER_MAX_SATURATION = 75    # the paper around the shape has less colour than this
 MIN_PAPER_AROUND = 0.65      # fraction of the pixels around the shape that must look like paper
-ACCEPT_FRAMES = 8            # frames with the same card needed to accept it
-RELEASE_FRAMES = 5           # consecutive frames without any card needed before accepting the next one
+ACCEPT_FRAMES = 4            # frames in a row with the same card needed to accept it
+RELEASE_FRAMES = 3           # frames in a row without any card needed before the same card can be accepted again
 SEQUENCE_TIMEOUT = 10        # seconds without showing a card before the sequence is forgotten
 
 # ---------------------------------------------------------------- Player segmentation

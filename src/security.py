@@ -179,6 +179,7 @@ class SequenceDecoder:
         self.count = 0           # consecutive frames with the candidate
         self.empty_count = 0     # consecutive frames without any card
         self.released = True     # True when the previous card has already been taken away
+        self.last = None         # last card accepted
         self.last_time = None    # time of the last accepted card
 
     def update(self, shape, now: float) -> str:
@@ -205,11 +206,12 @@ class SequenceDecoder:
             self.candidate = shape
             self.count = 1
 
-        # A card is accepted only once: it must be stable and the previous card must have been taken away
-        if self.released and self.count >= self.accept_frames:
+        # A card is accepted only once: it must be stable, and either it is a different card from the previous one
+        # (the cards can be changed without waiting) or the previous one has been taken away
+        if (self.released or shape != self.last) and self.count >= self.accept_frames:
             self.state = "waiting"
             self.sequence.append(shape)
-            self.released = False
+            self.released, self.last = False, shape
             self.last_time = now
             if len(self.sequence) == self.length:
                 self.check_sequence()
