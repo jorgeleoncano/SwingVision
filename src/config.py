@@ -128,7 +128,8 @@ LIVE_STILL_SECONDS = 0.5     # the hands are still if in this time...
 LIVE_STILL = 0.02            # ...they move less than this (fraction of the height of the player)
 LIVE_ADDRESS_ANGLE = 25      # at address and at impact the club is closer than this to the vertical [degrees]
 LIVE_DROP = 0.04             # the top (or the impact) has passed when the hands (or the club head) are this far from it (fraction of the height)
-LIVE_MAX_BLIND = 0.7         # a swing where the hands are not seen for longer than this is too fast for the camera: it is not rated [s]
+LIVE_MAX_BLIND = 0.7         # a swing where neither the hands nor the club head are seen for longer than this is too fast for the camera: it is not rated [s]
+LIVE_MAX_TURN = 30           # ...and so is a swing where the club turns more than this between two frames (measured: 18 in a swing that can be followed, more than 34 in a fast one) [degrees]
 LIVE_MAX_LOST = 4            # frames without seeing the hands or the club before asking the player to go slower
 
 # ---------------------------------------------------------------- Comparison with the reference

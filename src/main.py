@@ -190,7 +190,7 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
             elif "P1" not in positions.positions:
                 lines.append(("Quieto en el address", yellow))
             elif positions.too_fast:
-                lines.append(("DEMASIADO RAPIDO: se han perdido las manos. Repite ('r')", LEVEL_COLORS["mal"]))
+                lines.append(("DEMASIADO RAPIDO para la camara: repite mas despacio ('r')", LEVEL_COLORS["mal"]))
             elif "P7" in positions.positions:
                 lines.append(("Swing terminado", yellow))
             else:

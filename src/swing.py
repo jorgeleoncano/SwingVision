@@ -535,7 +535,7 @@ class SwingTracker:
         # Length of the club in the image: from the glove to the club head at address
         swing["club_length"] = get_distance(self.address["glove"]["centre"], self.address["club"]["centre"]) if self.address else np.nan
         t = swing["t"]
-        swing["fps"] = (len(t) - 1) / (t[-1] - t[0]) if len(t) > 1 else 0   # real frames per second
+        swing["fps"] = (len(t) - 1) / (t[-1] - t[0]) if len(t) > 1 else self.fps   # real frames per second
         return swing
 
 
@@ -776,8 +776,8 @@ class LivePositions:
         self.top = None          # (index, y) of the highest point of the hands in the backswing
         self.closest = None      # closest distance of the hands to their place at address in the downswing
         self.lost = 0            # frames in a row without seeing the hands or the club
-        self.seen = None         # time of the last frame where the hands were seen
-        self.too_fast = False    # the hands were lost for too long during the swing
+        self.seen = None         # time of the last frame where the hands or the club head were seen
+        self.too_fast = False    # the swing was too fast for the camera: it cannot be followed
 
     def is_still(self, t: float, hands: tuple, club: tuple, height: float) -> bool:
         # The club head is watched too: the backswing begins with it, when the hands have hardly moved
@@ -793,14 +793,29 @@ class LivePositions:
         hands, angle = data["glove"][i], data["angle"][i]
         seen = tracker.address is not None and not np.isnan(hands[0])
         self.lost = 0 if seen and not np.isnan(angle) else self.lost + 1
+        # The swing is being followed while the hands or the club head are seen (at the top of the backswing the hands
+        # can be hidden behind the head for a while)
+        if seen or (tracker.address is not None and not np.isnan(data["club"][i][0])):
+            self.seen = data["t"][i]
+        if "P1" in self.positions and "P7" not in self.positions and data["t"][i] - self.seen > config.LIVE_MAX_BLIND:
+            if "P2" not in self.positions:
+                # The club has not gone up yet: the player has left the address without making a swing
+                tracker.clear()
+                self.reset()
+                return None
+            # With few frames per second, in a fast swing the markers are a blur and they are lost. What comes after
+            # cannot be trusted (the player coming back to the address looks like an impact): the swing ends here
+            self.positions["P7"], self.too_fast = None, True
+            return "P7"
         if not seen:
-            # With few frames per second, in a fast swing the markers are a blur and the hands are lost. What comes
-            # after cannot be trusted (the player coming back to the address looks like an impact): the swing ends here
-            if "P1" in self.positions and "P7" not in self.positions and data["t"][i] - self.seen > config.LIVE_MAX_BLIND:
+            return None
+        # The same happens if the club turns too much from one frame to the next (both markers seen in the two frames):
+        # the camera sees too little of the swing to follow two markers of the same colour without exchanging them
+        if tracker.careful and "P2" in self.positions and "P7" not in self.positions and \
+                all(data["detected"][i][1:]) and all(data["detected"][i - 1][1:]):
+            if abs((angle - data["angle"][i - 1] + 180) % 360 - 180) > config.LIVE_MAX_TURN:
                 self.positions["P7"], self.too_fast = None, True
                 return "P7"
-            return None
-        self.seen = data["t"][i]
         nose, glove, club = [tracker.address[key]["centre"] for key in ["nose", "glove", "club"]]
         height = club[1] - nose[1]
         near, drop = config.MAX_IMPACT_DISTANCE * height, config.LIVE_DROP * height
@@ -809,16 +824,17 @@ class LivePositions:
         # The club hangs from the hands to the ground, as at address and at impact
         vertical = sine is not None and sine < -np.cos(np.radians(config.LIVE_ADDRESS_ANGLE))
         # The club head passes the height of the hands when the sine of the angle of the club changes sign: of the
-        # two frames, the one where the club is closer to horizontal is taken
+        # two frames (the last one where the angle was seen and this one), the one where the club is closer to
+        # horizontal is taken
         up = down = False
         if sine is not None and self.sine is not None:
             up, down = self.sine[1] < 0 <= sine, self.sine[1] >= 0 > sine
-            crossing = self.sine[0] if self.sine[0] == i - 1 and abs(self.sine[1]) < abs(sine) else i
+            crossing = self.sine[0] if abs(self.sine[1]) < abs(sine) else i
 
         found = None
         p1 = self.positions.get("P1")
         if "P4" not in self.positions:
-            if still and vertical and not np.isnan(data["club"][i][0]) and not np.isnan(data["nose"][i][0]):
+            if still and vertical and i > 0 and not np.isnan(data["club"][i][0]) and not np.isnan(data["nose"][i][0]):
                 # P1 (address): the last frame with the player still and the three stickers seen. What happened
                 # before is not part of the swing, so the tracker forgets it (but one frame: a velocity needs two)
                 found = "P1" if p1 is None else None
