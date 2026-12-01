@@ -188,6 +188,8 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
                 lines.append((f"Pegatinas que se ven ahora: {tracker.n_blobs}", yellow))
             elif "P1" not in positions.positions:
                 lines.append(("Quieto en el address", yellow))
+            elif positions.too_fast:
+                lines.append(("DEMASIADO RAPIDO: se han perdido las manos. Repite ('r')", LEVEL_COLORS["mal"]))
             elif "P7" in positions.positions:
                 lines.append(("Swing terminado", yellow))
             else:
@@ -197,7 +199,7 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
                 nose, club = tracker.address["nose"]["centre"], tracker.address["club"]["centre"]
                 if not np.isnan(angle) and not np.isnan(hands[0]):
                     lines.append((f"Palo: {angle:.0f} grados   Manos: {100 * (club[1] - hands[1]) / (club[1] - nose[1]):.0f} % de la altura", white))
-            if rated:
+            if rated and not positions.too_fast:
                 lines += [(line, LEVEL_COLORS[level] if level is not None else white) for line, level in live_lines(positions.positions, rows)]
             else:
                 lines += [(f"{name} {POSITION_NAMES[name]}: {'encontrada' if i is not None else 'no visible'}", white)
@@ -213,7 +215,7 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
         cv2.imshow(WINDOW, view)
         if out is not None:
             out.write(fit_frame(view, RECORD_SIZE))
-        if found == "P7":
+        if found == "P7" and not positions.too_fast:
             n_swings += 1
             cv2.imwrite(os.path.join(user_folder, f"live_{n_swings:03d}.png"), view)
         key = cv2.waitKey(1) & 0xFF
@@ -221,7 +223,7 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
             break
         if key == ord('b'):
             tracker, background_frames = None, []
-        saved = key == ord('g') and "P7" in positions.positions
+        saved = key == ord('g') and "P7" in positions.positions and not positions.too_fast
         if saved:
             # The swing that has just finished becomes part of the reference of the live mode
             live_swings.append(measures)
