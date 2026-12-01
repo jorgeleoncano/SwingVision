@@ -108,10 +108,14 @@ POSITIONS = ["P1", "P2", "P4", "P6", "P7"]
 # the player moves, and every one is compared with the reference at that moment
 LIVE_VIDEO = None            # path of a video used instead of the live camera (only for tests)
 # Markers of the live mode: the three of fluorescent pink. The range is wider than PINK because, in front of a bright
-# wall or when the marker moves, the camera washes the colour out (same hue, much less saturation)
-LIVE_PINK = ((145, 40, 70), (179, 255, 255))
+# wall, when the marker moves or when it turns away from the light, the camera washes the colour out: the hue is the
+# same, with much less saturation (measured in the lab on the tape of the club: 24 to 31 when it is palest)
+LIVE_PINK = ((145, 25, 70), (179, 255, 255))
 LIVE_MARKERS = {"nose": LIVE_PINK, "glove": LIVE_PINK, "club": LIVE_PINK}
 MARKER_JOIN = 40             # blobs closer than this are pieces of the same marker (the frame of the glasses) [px]
+# The club turns towards the camera and away from it, and then it is seen shorter than at address (measured in the lab:
+# down to half). So in live mode its marker can be closer to the hands than CLUB_LENGTH_RANGE allows
+LIVE_CLUB_LENGTH_RANGE = (0.35, 1.3)
 ADDRESS_COLUMN = 0.25        # at address the three markers are in a column: maximum sideways distance between them (fraction of the height)
 ADDRESS_HANDS = (0.25, 0.85) # and the hands are at this fraction of the way from the head to the marker of the club
 MAX_ARM_ANGLE = 50           # a line through the hands closer than this to the direction of the chest is an arm, not the shaft [degrees]

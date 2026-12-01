@@ -341,7 +341,8 @@ class SwingTracker:
         # The club head is at the end of the club: always at a similar distance from the hands
         hands = hands if hands is not None else self.markers["glove"].position
         ratio = get_distance(blob["centre"], hands) / get_distance(glove, club)
-        return config.CLUB_LENGTH_RANGE[0] < ratio < config.CLUB_LENGTH_RANGE[1]
+        shortest, longest = config.LIVE_CLUB_LENGTH_RANGE if self.careful else config.CLUB_LENGTH_RANGE
+        return shortest < ratio < longest
 
     def find_lost(self, found: dict, free: List[dict], lost: List[str]):
         """Markers that are not where the filter predicts: they are found again by what the body allows. The hands and
