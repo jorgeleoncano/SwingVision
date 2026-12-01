@@ -97,7 +97,12 @@ Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K
 - Si un vídeo se guarda con el efecto de cámara lenta aplicado, se indica en `TIME_STRETCH` (en `config.py`) cuántas veces va más lento.
 - En el modo en directo la cabeza se marca con unas gafas cubiertas con el mismo color que las otras dos marcas. El tracker une los trozos que se ven de las gafas en un solo marcador, y el address solo se acepta cuando las tres marcas están en columna.
 - Las manos y la cabeza del palo llevan una marca del mismo color. Para no confundirlas, las manos se buscan más cerca que la longitud del palo de donde estaban, y una marca perdida solo se vuelve a coger cuando está claro cuál de las dos es. Aun así, si las dos se pierden a la vez más de un segundo, puede tardar en recuperarlas: las marcas tienen que ser grandes.
-- En directo, si las manos dejan de verse más de 0,7 segundos, el swing ha ido demasiado rápido para la cámara: se avisa y no se valora ni se puede guardar como referencia.
+- En directo el swing va demasiado rápido para la cámara si el palo gira más de 30 grados entre dos imágenes seguidas (con las marcas del mismo color), o si no se ven ni las manos ni la marca del palo durante más de 0,7 segundos: se avisa y no se valora ni se puede guardar como referencia. Si lo que pasa es que el jugador se va del address sin hacer el swing, el address se vuelve a buscar sin avisar.
+- En lo alto de la subida las manos pueden quedar tapadas por la cabeza (o tan cerca de las gafas, que son del mismo color, que no se distinguen de ellas). No es un swing rápido: mientras se siga viendo la marca del palo el swing continúa, y la cima (P4) es el punto más alto en el que se vieron las manos.
+- De frente, el palo se ve más corto cuando gira hacia la cámara o hacia atrás (medido en el laboratorio: hasta la mitad). En directo la marca del palo se acepta desde 0,35 hasta 1,3 veces la distancia a las manos que tenía en el address (`LIVE_CLUB_LENGTH_RANGE`).
+- La cinta rosa del palo se ve muy pálida cuando se mueve o cuando no le da la luz de frente (mismo tono, saturación de 24 a 31 sobre 255), así que el rosa del directo se acepta desde una saturación de 25 (`LIVE_PINK`).
+- En el address la marca del palo es la más baja de la columna. Si el palo lleva más trozos de cinta (uno que las manos no tapan del todo), no se confunden con ella. Hasta que el palo sube (P2), si se pierde una marca el address se vuelve a buscar.
+- Si en el impacto no se ve la marca del palo (es el momento más rápido), el impacto sale como "no visible" y no se compara. Se probó a usar la imagen en la que las manos vuelven a su sitio del address, pero eso pasa un poco antes del impacto y bajaba la nota de los propios swings de referencia (de 10 a 8,2).
 - Las líneas que pasan por las manos en la dirección del pecho son los brazos y no la varilla: en directo no se usan para medir el ángulo del palo.
 - La eliminación de sombras solo se usa con los vídeos de la cancha. En interior, la ropa clara delante de una pared blanca es un poco más oscura que la pared y del mismo color, igual que una sombra, y se borraba casi todo el cuerpo.
 - En directo se guarda en `results/<usuario>/directo.avi` lo que ve la cámara, sin dibujos, para poder repetir una sesión.
@@ -124,7 +129,17 @@ El modo en directo se ha probado pasando los vídeos de la cancha imagen a image
 |---|---|---|
 | Referencia (4 swings) | 10.0 | 10.0 |
 | Con experiencia | 7.0 | 7.4 |
-| Sin experiencia | 4.6 | 4.4 |
+| Sin experiencia | 4.3 | 4.4 |
+
+El modo en directo también se ha probado con dos vídeos grabados en el laboratorio, con las gafas y las cintas rosas, pasados por el programa a 12 imágenes por segundo como si fueran la cámara:
+
+| Vídeo | Swings | Resultado | Marcas vistas (cabeza / manos / palo) |
+|---|---|---|---|
+| Swings lentos | 5 (de dos jugadores) | Las 5 posiciones en los cinco | 95-97 % / 87-99 % / 91-96 % |
+| Swings a cámara lenta | 4 (de dos jugadores) | Las 5 posiciones en tres; en el otro el impacto sale "no visible" | 100 % / 92 % / 96 % |
+| Swings a velocidad real | 4 | Aviso de "demasiado rápido" en los cuatro | - |
+
+Las manos no se ven cuando pasan por detrás de la cabeza en lo alto de la subida, y la marca del palo no se ve en el impacto de un swing a velocidad real, porque sale movida y casi transparente.
 
 ## Limitaciones
 
