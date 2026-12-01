@@ -111,6 +111,11 @@ LIVE_VIDEO = None            # path of a video used instead of the live camera (
 # wall or when the marker moves, the camera washes the colour out (same hue, much less saturation)
 LIVE_PINK = ((145, 40, 70), (179, 255, 255))
 LIVE_MARKERS = {"nose": LIVE_PINK, "glove": LIVE_PINK, "club": LIVE_PINK}
+MARKER_JOIN = 40             # blobs closer than this are pieces of the same marker (the frame of the glasses) [px]
+ADDRESS_COLUMN = 0.25        # at address the three markers are in a column: maximum sideways distance between them (fraction of the height)
+ADDRESS_HANDS = (0.25, 0.85) # and the hands are at this fraction of the way from the head to the marker of the club
+MAX_ARM_ANGLE = 50           # a line through the hands closer than this to the direction of the chest is an arm, not the shaft [degrees]
+CHEST_DROP = 0.15            # the chest is this far below the marker of the head (fraction of the height)
 BACKGROUND_COLOR_MARGIN = 15  # in live mode a marker is not searched closer than this to a place of the background with its colour [px]
 LIVE_REFERENCE_FILE = os.path.join(REFERENCE_PATH, "live_reference.json")   # slow swings saved in live mode as reference
 LIVE_REFERENCE_SWINGS = 3    # with fewer swings saved, the live mode only shows the positions it finds, without rating them
@@ -119,6 +124,7 @@ LIVE_STILL_SECONDS = 0.5     # the hands are still if in this time...
 LIVE_STILL = 0.02            # ...they move less than this (fraction of the height of the player)
 LIVE_ADDRESS_ANGLE = 25      # at address and at impact the club is closer than this to the vertical [degrees]
 LIVE_DROP = 0.04             # the top (or the impact) has passed when the hands (or the club head) are this far from it (fraction of the height)
+LIVE_MAX_BLIND = 0.7         # a swing where the hands are not seen for longer than this is too fast for the camera: it is not rated [s]
 LIVE_MAX_LOST = 4            # frames without seeing the hands or the club before asking the player to go slower
 
 # ---------------------------------------------------------------- Comparison with the reference

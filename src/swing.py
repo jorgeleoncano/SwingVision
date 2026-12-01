@@ -150,6 +150,19 @@ def merge_blobs(blobs: List[dict]) -> dict:
     return {"centre": centre, "area": area, "box": (x0, y0, x1 - x0, y1 - y0)}
 
 
+def join_blobs(blobs: List[dict], distance: float) -> List[dict]:
+    """Blobs that are close together are pieces of the same marker (the frame of the glasses is seen in several
+    pieces): every group, around its largest blob, becomes one blob"""
+    groups = []
+    for blob in sorted(blobs, key=lambda blob: blob["area"], reverse=True):
+        near = [group for group in groups if get_distance(blob["centre"], group[0]["centre"]) < distance]
+        if near:
+            near[0].append(blob)
+        else:
+            groups.append([blob])
+    return [merge_blobs(group) for group in groups]
+
+
 def get_distance(a: tuple, b: tuple) -> float:
     return float(np.hypot(a[0] - b[0], a[1] - b[1]))
 
@@ -252,13 +265,13 @@ class SwingTracker:
                 used = cv2.bitwise_or(used, cv2.inRange(hsv, *color_range))
             size = 2 * config.BACKGROUND_COLOR_MARGIN + 1
             self.free = cv2.bitwise_not(cv2.dilate(used, np.ones((size, size), np.uint8)))
-        self.trails = {name: [] for name in ["glove", "club"]}
         self.silhouette, self.segment = None, None
         self.n_blobs = 0         # regions with the colour of a sticker seen in the last frame
         self.clear()
 
     def clear(self):
         self.data = {key: [] for key in self.KEYS}
+        self.trails = {name: [] for name in ["glove", "club"]}
         self.markers = {name: MarkerTracker(name) for name in self.colors}
         self.last_angle, self.angle_age = None, 0
         self.address = None      # where the nose, the glove and the club head were when the tracking started
@@ -285,6 +298,22 @@ class SwingTracker:
                 radius = config.HEAD_RADIUS * (club["centre"][1] - nose["centre"][1])
                 nose = merge_blobs([blob for blob in above if get_distance(blob["centre"], nose["centre"]) <= radius])
                 return {"glove": glove, "nose": nose, "club": club}
+        return None
+
+    def find_column(self, blobs: List[dict]):
+        """Address with three markers of the same colour: three blobs in a column, with the hands at the usual place
+        between the head and the club. Something pink that is not a marker, or a player who is still walking in,
+        is not taken for the address"""
+        for glove in sorted(blobs, key=lambda blob: blob["area"], reverse=True):
+            for nose in sorted(blobs, key=lambda blob: blob["area"], reverse=True):
+                for club in sorted(blobs, key=lambda blob: blob["area"], reverse=True):
+                    height = club["centre"][1] - nose["centre"][1]
+                    if height <= 0 or glove is nose or glove is club:
+                        continue
+                    hands = (glove["centre"][1] - nose["centre"][1]) / height
+                    sideways = max(abs(glove["centre"][0] - nose["centre"][0]), abs(club["centre"][0] - nose["centre"][0]))
+                    if config.ADDRESS_HANDS[0] < hands < config.ADDRESS_HANDS[1] and sideways < config.ADDRESS_COLUMN * height:
+                        return {"glove": glove, "nose": nose, "club": club}
         return None
 
     def join_head(self, blobs: dict):
@@ -347,8 +376,11 @@ class SwingTracker:
                 found["club"] = max(heads, key=lambda blob: blob["area"])
 
     def find_markers(self, blobs: dict, steps: int) -> dict:
+        if self.careful:
+            color = self.colors["glove"]
+            blobs[color] = join_blobs(blobs[color], config.MARKER_JOIN)
         if self.address is None:
-            self.address = self.find_address(blobs)
+            self.address = self.find_column(blobs[self.colors["glove"]]) if self.careful else self.find_address(blobs)
             return self.address if self.address is not None else {}
 
         # Every marker that is being followed predicts where it should be now (Kalman)
@@ -430,15 +462,20 @@ class SwingTracker:
         elif detected["glove"]:
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             angle, segment = find_shaft(gray, search, silhouette, positions["glove"])
-            if angle is not None and self.last_angle is not None:
-                get_jump = lambda value: abs((value - self.last_angle + 180) % 360 - 180)
-                # The line of the shaft is also the line of the arms: if the segment goes on at the other side of the
-                # hands, the club is at the side that continues its turn
-                if self.careful and get_distance(positions["glove"], segment[:2]) > config.MIN_SHAFT_LENGTH / 2 and get_jump(angle + 180) < get_jump(angle):
-                    angle, segment = get_angle(positions["glove"], segment[:2]), (*segment[2:], *segment[:2])
-                # A wrong segment gives a jump of the angle that the club cannot do
-                if get_jump(angle) > min(config.MAX_ANGLE_STEP * self.angle_age, 180):
+            get_jump = lambda value: abs((value - self.last_angle + 180) % 360 - 180)
+            if angle is not None and self.careful:
+                # With few frames per second the club is lost for longer, and the edges of the arms are lines through
+                # the hands too. A line in the direction of the chest is an arm
+                nose, club = self.address["nose"]["centre"], self.address["club"]["centre"]
+                chest = (positions["nose"][0], positions["nose"][1] + config.CHEST_DROP * (club[1] - nose[1]))
+                if abs((angle - get_angle(positions["glove"], chest) + 90) % 180 - 90) < config.MAX_ARM_ANGLE:
                     angle, segment = None, None
+                # A line has two directions: the club is in the one that continues its turn
+                elif self.last_angle is not None and get_jump(angle + 180) < get_jump(angle):
+                    angle, segment = (angle + 360) % 360 - 180, (*segment[2:], *segment[:2])
+            # A wrong segment gives a jump of the angle that the club cannot do
+            if angle is not None and self.last_angle is not None and get_jump(angle) > min(config.MAX_ANGLE_STEP * self.angle_age, 180):
+                angle, segment = None, None
         if angle is not None:
             self.last_angle, self.angle_age = angle, 0
         centre, tilt = get_silhouette_pose(silhouette) if silhouette is not None else ((np.nan, np.nan), np.nan)
@@ -731,6 +768,8 @@ class LivePositions:
         self.top = None          # (index, y) of the highest point of the hands in the backswing
         self.closest = None      # closest distance of the hands to their place at address in the downswing
         self.lost = 0            # frames in a row without seeing the hands or the club
+        self.seen = None         # time of the last frame where the hands were seen
+        self.too_fast = False    # the hands were lost for too long during the swing
 
     def is_still(self, t: float, hands: tuple, club: tuple, height: float) -> bool:
         # The club head is watched too: the backswing begins with it, when the hands have hardly moved
@@ -747,7 +786,13 @@ class LivePositions:
         seen = tracker.address is not None and not np.isnan(hands[0])
         self.lost = 0 if seen and not np.isnan(angle) else self.lost + 1
         if not seen:
+            # With few frames per second, in a fast swing the markers are a blur and the hands are lost. What comes
+            # after cannot be trusted (the player coming back to the address looks like an impact): the swing ends here
+            if "P1" in self.positions and "P7" not in self.positions and data["t"][i] - self.seen > config.LIVE_MAX_BLIND:
+                self.positions["P7"], self.too_fast = None, True
+                return "P7"
             return None
+        self.seen = data["t"][i]
         nose, glove, club = [tracker.address[key]["centre"] for key in ["nose", "glove", "club"]]
         height = club[1] - nose[1]
         near, drop = config.MAX_IMPACT_DISTANCE * height, config.LIVE_DROP * height
