@@ -9,7 +9,7 @@ from utils import draw_text, fit_frame
 from calibration import load_calibration, prepare_frame, get_scale
 from security import detect_card, draw_detection, SequenceDecoder
 from swing import SwingTracker, LivePositions, build_background, get_background, detect_positions, compute_measures, get_tracking_quality
-from comparison import load_reference, compare, summarise, print_report, save_results, live_lines, LEVEL_COLORS
+from comparison import load_reference, compare, summarise, print_report, save_results, live_lines, LEVEL_COLORS, POSITION_NAMES
 from comparison import load_live_reference, save_live_reference, get_live_reference
 
 WINDOW = "SwingVision - 'q' para salir"
@@ -136,6 +136,7 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
     positions = LivePositions()
     live_swings = load_live_reference()   # slow swings saved as the reference of the live mode
     measures, rows = {}, []
+    raw = None                 # video with the frames of the camera as they arrive, to repeat a session afterwards
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -143,12 +144,19 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
         # Live: real time. Video file: time written in the file
         t = time.time() if live else cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
         frame = prepare_frame(frame, calib)
+        if live and config.LIVE_RAW_VIDEO:
+            if raw is None:
+                raw = cv2.VideoWriter(os.path.join(user_folder, "directo.avi"), cv2.VideoWriter_fourcc(*'XVID'), 12, frame.shape[1::-1])
+            raw.write(frame)
 
+        # The swings are rated against slow swings saved here, with this camera. Until there are enough of them, the
+        # positions are only shown as they are found
+        rated = len(live_swings) >= config.LIVE_REFERENCE_SWINGS
         lines = [(f"DIRECTO - {user}", white)]
-        if len(live_swings) >= config.LIVE_REFERENCE_SWINGS:
+        if rated:
             lines.append((f"Referencia: {len(live_swings)} swings lentos guardados en directo", white))
         else:
-            lines.append((f"Referencia: swings grabados (en directo hay {len(live_swings)} de {config.LIVE_REFERENCE_SWINGS})", white))
+            lines.append((f"Sin referencia: guarda {config.LIVE_REFERENCE_SWINGS} swings con 'g' (hay {len(live_swings)})", yellow))
         found = None
         if background_frames is not None:
             background_frames.append(frame.copy())
@@ -159,9 +167,11 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
         elif tracker is None:
             lines.append(("Deja la escena vacia y pulsa 'b'", yellow))
         else:
-            tracker.update(frame, t)
-            tracker.draw(frame)
-            found = positions.update(tracker)
+            # When the swing has finished nothing else is followed, until the next one
+            if "P7" not in positions.positions:
+                tracker.update(frame, t)
+                tracker.draw(frame)
+                found = positions.update(tracker)
             # Before the swing the three stickers have to be seen. If one is lost, the address was found when the
             # player was not ready yet (walking in, or with a sticker hidden), so it is searched again
             if "P1" not in positions.positions and tracker.address is not None and \
@@ -170,7 +180,8 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
             if found is not None:
                 # The positions found until now are compared with the reference, with the same measures as a recorded swing
                 measures = positions.get_measures(tracker)
-                rows = [row for row in compare(measures, get_live_reference(reference, live_swings)) if row["position"] in positions.positions]
+                if rated:
+                    rows = [row for row in compare(measures, get_live_reference(reference, live_swings)) if row["position"] in positions.positions]
 
             if tracker.address is None:
                 lines.append(("Colocate en el address: se buscan las tres pegatinas", yellow))
@@ -181,12 +192,16 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
                 lines.append(("Swing terminado", yellow))
             else:
                 lines.append(("Haz el swing despacio", yellow))
-            if tracker.address is not None:
+            if tracker.address is not None and "P7" not in positions.positions:
                 angle, hands = tracker.data["angle"][-1], tracker.data["glove"][-1]
                 nose, club = tracker.address["nose"]["centre"], tracker.address["club"]["centre"]
                 if not np.isnan(angle) and not np.isnan(hands[0]):
                     lines.append((f"Palo: {angle:.0f} grados   Manos: {100 * (club[1] - hands[1]) / (club[1] - nose[1]):.0f} % de la altura", white))
-            lines += [(line, LEVEL_COLORS[level] if level is not None else white) for line, level in live_lines(positions.positions, rows)]
+            if rated:
+                lines += [(line, LEVEL_COLORS[level] if level is not None else white) for line, level in live_lines(positions.positions, rows)]
+            else:
+                lines += [(f"{name} {POSITION_NAMES[name]}: {'encontrada' if i is not None else 'no visible'}", white)
+                          for name, i in positions.positions.items()]
             # Few frames per second: if the player moves fast, the stickers and the club are lost
             if "P1" in positions.positions and "P7" not in positions.positions and positions.lost > config.LIVE_MAX_LOST:
                 lines.append(("MAS DESPACIO: no se ve el palo", LEVEL_COLORS["mal"]))
@@ -221,6 +236,8 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
             if tracker is not None:
                 tracker.clear()
     cap.release()
+    if raw is not None:
+        raw.release()
 
 
 def run_swing(videopath: str, calib: dict, reference: dict, user: str, fps_counter: FPSCounter, out=None, show_results: bool = True):
