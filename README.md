@@ -95,8 +95,10 @@ Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K
 - Tres pegatinas: nariz, guante y cabeza del palo. Pueden ser de tres colores distintos o las tres del mismo color.
 - La referencia y los jugadores se graban con el mismo montaje.
 - Si un vídeo se guarda con el efecto de cámara lenta aplicado, se indica en `TIME_STRETCH` (en `config.py`) cuántas veces va más lento.
-- En el modo en directo la cabeza se marca con unas gafas cubiertas con el mismo color que las otras dos marcas. El tracker une los trozos que se ven de las gafas en un solo marcador.
+- En el modo en directo la cabeza se marca con unas gafas cubiertas con el mismo color que las otras dos marcas. El tracker une los trozos que se ven de las gafas en un solo marcador, y el address solo se acepta cuando las tres marcas están en columna.
 - Las manos y la cabeza del palo llevan una marca del mismo color. Para no confundirlas, las manos se buscan más cerca que la longitud del palo de donde estaban, y una marca perdida solo se vuelve a coger cuando está claro cuál de las dos es. Aun así, si las dos se pierden a la vez más de un segundo, puede tardar en recuperarlas: las marcas tienen que ser grandes.
+- En directo, si las manos dejan de verse más de 0,7 segundos, el swing ha ido demasiado rápido para la cámara: se avisa y no se valora ni se puede guardar como referencia.
+- Las líneas que pasan por las manos en la dirección del pecho son los brazos y no la varilla: en directo no se usan para medir el ángulo del palo.
 - En directo se guarda en `results/<usuario>/directo.avi` lo que ve la cámara, sin dibujos, para poder repetir una sesión.
 - En el modo en directo las tres marcas son de color rosa fosforito y se buscan por su color en toda la imagen, no solo donde la imagen cambia respecto al fondo. Así se siguen encontrando delante de una pared blanca, donde la cámara las ve mucho más pálidas. Solo se descartan las zonas donde el fondo ya es rosa, así que no puede haber nada más de ese color moviéndose en la imagen.
 - Para el modo en directo: una cámara fija conectada al portátil, de frente al jugador y con el cuerpo entero y el palo dentro de la imagen. El swing tiene que durar unos 6 u 8 segundos.
