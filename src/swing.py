@@ -308,9 +308,12 @@ class SwingTracker:
         """Address with three markers of the same colour: three blobs in a column, with the hands at the usual place
         between the head and the club. Something pink that is not a marker, or a player who is still walking in,
         is not taken for the address"""
-        for glove in sorted(blobs, key=lambda blob: blob["area"], reverse=True):
-            for nose in sorted(blobs, key=lambda blob: blob["area"], reverse=True):
-                for club in sorted(blobs, key=lambda blob: blob["area"], reverse=True):
+        by_area = sorted(blobs, key=lambda blob: blob["area"], reverse=True)
+        # The club head is on the ground: its marker is the lowest one of the column. If there are more blobs in the
+        # column (a piece of tape that the hands do not cover), the lowest one that makes a column is taken
+        for club in sorted(blobs, key=lambda blob: blob["centre"][1], reverse=True):
+            for nose in by_area:
+                for glove in by_area:
                     height = club["centre"][1] - nose["centre"][1]
                     if height <= 0 or glove is nose or glove is club:
                         continue

@@ -172,11 +172,12 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
                 tracker.update(frame, t)
                 tracker.draw(frame)
                 found = positions.update(tracker)
-            # Before the swing the three stickers have to be seen. If one is lost, the address was found when the
-            # player was not ready yet (walking in, or with a sticker hidden), so it is searched again
-            if "P1" not in positions.positions and tracker.address is not None and \
+            # Until the club goes up (P2) the three stickers have to be seen. If one is lost, the address was found
+            # when the player was not ready yet (walking in, or with a sticker hidden), so it is searched again
+            if "P2" not in positions.positions and tracker.address is not None and \
                     not all(marker.is_followed() for marker in tracker.markers.values()):
                 tracker.clear()
+                positions.reset()
             if found is not None:
                 # The positions found until now are compared with the reference, with the same measures as a recorded swing
                 measures = positions.get_measures(tracker)
