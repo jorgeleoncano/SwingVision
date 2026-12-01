@@ -13,11 +13,11 @@ from main import open_source
 
 
 def describe(candidate: dict) -> str:
-    # Values compared with SHAPE_NAMES, MIN_SOLIDITY, MIN_POLYGON_FILL, MIN_SIDE_RATIO and MIN_PAPER_AROUND
+    # Values compared with SHAPE_NAMES, MIN_SOLIDITY, MIN_POLYGON_FILL, MIN_SIDE_RATIO, MIN_PAPER_AROUND and MAX_INK_RATIO
     x, y, w, h = cv2.boundingRect(candidate["contour"])
     return (f"({x},{y}) area {cv2.contourArea(candidate['contour']):.0f} | sides {candidate['sides']} | "
             f"solidity {candidate['solidity']:.2f} | fill {candidate['fill']:.2f} | side ratio {candidate['side_ratio']:.2f} | "
-            f"paper {candidate['paper']:.2f}")
+            f"paper {candidate['paper']:.2f} | ink ratio {candidate['ink_ratio']:.2f}")
 
 
 def main(source=config.CAMERA_INDEX):

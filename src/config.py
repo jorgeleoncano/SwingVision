@@ -34,9 +34,10 @@ USERS = {
 }
 # Every card has a black regular polygon printed on white paper. It is recognised by its number of sides
 SHAPE_NAMES = {3: "triangulo", 4: "cuadrado", 5: "pentagono", 6: "hexagono"}
-INK_MAX_VALUE = 85           # black ink is darker than this (V channel)...
+INK_MAX_VALUE = 110          # the ink is darker than this (V channel)...
 INK_MAX_CHROMA = 35          # ...and has no colour: largest channel - smallest channel
-SHAPE_AREA = (0.001, 0.10)   # minimum and maximum area of the shape (fraction of the image)
+MAX_INK_RATIO = 0.5          # ...and much darker than the paper around it: brightness of the ink / brightness of the paper
+SHAPE_AREA = (0.001, 0.18)   # minimum and maximum area of the shape (fraction of the image)
 POLYGON_EPSILON = 0.03       # precision of the polygon that approximates the contour (fraction of its perimeter)
 MIN_SOLIDITY = 0.92          # area of the shape / area of its convex hull: a filled convex polygon has no dents
 MIN_POLYGON_FILL = 0.92      # area of the shape / area of its polygon: a circle does not fill a hexagon
@@ -77,6 +78,7 @@ MIN_MARKER_AREA = 8          # minimum area of a marker [px]
 HEAD_RADIUS = 0.06           # pieces of the marker of the head (glasses) closer than this to its centre are joined (fraction of the height)
 MAX_HEAD_MOVE = 0.3          # the nose is searched this close to where it was at address (fraction of the height)
 MAX_REACH = 0.8              # the glove cannot be further than this from where the nose was at address (fraction of the height)
+MAX_HANDS_STEP = 0.5         # between two frames the hands move less than this fraction of the club length (the club head is further)
 CLUB_LENGTH_RANGE = (0.6, 1.3)   # distance from the glove to the club head, compared with that distance at address
 SEARCH_RADIUS = 60           # maximum distance between the prediction and the detection, per frame [px]
 MAX_LOST_FRAMES = 12         # frames without detection before the marker is searched in the whole image
@@ -107,11 +109,12 @@ POSITIONS = ["P1", "P2", "P4", "P6", "P7"]
 LIVE_VIDEO = None            # path of a video used instead of the live camera (only for tests)
 # Markers of the live mode: the three of fluorescent pink. The range is wider than PINK because, in front of a bright
 # wall or when the marker moves, the camera washes the colour out (same hue, much less saturation)
-LIVE_PINK = ((145, 40, 100), (176, 255, 255))
+LIVE_PINK = ((145, 40, 70), (179, 255, 255))
 LIVE_MARKERS = {"nose": LIVE_PINK, "glove": LIVE_PINK, "club": LIVE_PINK}
 BACKGROUND_COLOR_MARGIN = 15  # in live mode a marker is not searched closer than this to a place of the background with its colour [px]
 LIVE_REFERENCE_FILE = os.path.join(REFERENCE_PATH, "live_reference.json")   # slow swings saved in live mode as reference
-LIVE_REFERENCE_SWINGS = 3    # with fewer swings saved, the live mode compares with the reference of the recorded swings
+LIVE_REFERENCE_SWINGS = 3    # with fewer swings saved, the live mode only shows the positions it finds, without rating them
+LIVE_RAW_VIDEO = True        # the frames of the camera, without drawings, are saved in results/<user>/directo.avi
 LIVE_STILL_SECONDS = 0.5     # the hands are still if in this time...
 LIVE_STILL = 0.02            # ...they move less than this (fraction of the height of the player)
 LIVE_ADDRESS_ANGLE = 25      # at address and at impact the club is closer than this to the vertical [degrees]

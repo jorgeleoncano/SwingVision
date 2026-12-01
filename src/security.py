@@ -7,7 +7,7 @@ from utils import draw_text
 
 
 def get_ink_mask(hsv: np.array) -> np.array:
-    # Black ink is dark and has no colour. The saturation cannot be used: in a very dark pixel it is only noise, so
+    # Printed ink is dark and has no colour. The saturation cannot be used: in a very dark pixel it is only noise, so
     # the difference between its largest and its smallest channel (saturation * value) is used instead
     chroma = hsv[:, :, 1].astype(np.uint16) * hsv[:, :, 2] // 255
     ink = (hsv[:, :, 2] <= config.INK_MAX_VALUE) & (chroma <= config.INK_MAX_CHROMA)
@@ -19,14 +19,48 @@ def get_paper_mask(hsv: np.array) -> np.array:
     return (hsv[:, :, 1] < config.PAPER_MAX_SATURATION) & (hsv[:, :, 2] > config.PAPER_MIN_VALUE)
 
 
-def get_paper_around(paper: np.array, contour: np.array) -> float:
-    # The shape is printed on paper: fraction of the pixels around it that are paper
-    blob = np.zeros(paper.shape, np.uint8)
+def get_ring(shape: tuple, contour: np.array) -> np.array:
+    # Pixels around the shape, without its edge (which is mixed with the paper)
+    blob = np.zeros(shape, np.uint8)
     cv2.drawContours(blob, [contour], -1, 255, -1)
     width = int(max(3, 0.25 * np.sqrt(cv2.contourArea(contour))))
     outer = cv2.dilate(blob, np.ones((2 * width + 1, 2 * width + 1), np.uint8))
-    inner = cv2.dilate(blob, np.ones((5, 5), np.uint8))   # the edge of the shape is mixed with the paper
-    return float(paper[(outer > 0) & (inner == 0)].mean())
+    inner = cv2.dilate(blob, np.ones((5, 5), np.uint8))
+    return (outer > 0) & (inner == 0)
+
+
+def refine_contour(value: np.array, paper: np.array, contour: np.array):
+    """The fixed threshold of the ink is close to the brightness of the ink, so in the image (never perfectly sharp)
+    it makes the shape smaller and cuts its corners, and it depends on how dark the ink is printed and on the light.
+    The real edge is where the brightness is halfway between the ink and the paper around it
+
+    Returns:
+        tuple: contour with that threshold, brightness of the ink / brightness of the paper
+    """
+    ring = get_ring(value.shape, contour) & paper
+    if not ring.any():
+        return contour, 1.0
+    blob = np.zeros(value.shape, np.uint8)
+    cv2.drawContours(blob, [contour], -1, 255, -1)
+    ink_level, paper_level = np.median(value[blob > 0]), np.median(value[ring])
+    # Only the neighbourhood of the shape is thresholded again
+    x, y, w, h = cv2.boundingRect(contour)
+    margin = max(w, h) // 4
+    x0, y0 = max(x - margin, 0), max(y - margin, 0)
+    dark = (value[y0:y + h + margin, x0:x + w + margin] < (ink_level + paper_level) / 2).astype(np.uint8)
+    contours, _ = cv2.findContours(dark, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    # Of the dark regions of the neighbourhood, the shape is the one that contains the centre of the blob
+    m = cv2.moments(contour)
+    centre = (m["m10"] / m["m00"] - x0, m["m01"] / m["m00"] - y0)
+    inside = [found for found in contours if cv2.pointPolygonTest(found, centre, False) >= 0]
+    if inside:
+        contour = inside[0] + np.array([x0, y0])
+    return contour, ink_level / max(paper_level, 1)
+
+
+def get_paper_around(paper: np.array, contour: np.array) -> float:
+    # The shape is printed on paper: fraction of the pixels around it that are paper
+    return float(paper[get_ring(paper.shape, contour)].mean())
 
 
 def get_polygon(contour: np.array) -> np.array:
@@ -55,12 +89,15 @@ def find_candidates(frame: np.array) -> List[dict]:
 
     candidates = []
     for contour in contours:
+        if not min_area < cv2.contourArea(contour) < max_area:
+            continue
+        contour, ink_ratio = refine_contour(hsv[:, :, 2], paper, contour)
         area = cv2.contourArea(contour)
         if not min_area < area < max_area:
             continue
         polygon = get_polygon(contour)
         sides = get_sides(polygon)
-        candidates.append({"contour": contour, "polygon": polygon, "sides": len(sides),
+        candidates.append({"contour": contour, "polygon": polygon, "sides": len(sides), "ink_ratio": ink_ratio,
                            "solidity": area / cv2.contourArea(cv2.convexHull(contour)),
                            "fill": area / max(cv2.contourArea(polygon), 1),
                            "side_ratio": float(sides.min() / sides.max()), "paper": get_paper_around(paper, contour)})
@@ -69,7 +106,7 @@ def find_candidates(frame: np.array) -> List[dict]:
 
 def is_card(candidate: dict) -> bool:
     """A card is a filled regular polygon of 3 to 6 sides on white paper"""
-    return (candidate["sides"] in config.SHAPE_NAMES
+    return (candidate["sides"] in config.SHAPE_NAMES and candidate["ink_ratio"] < config.MAX_INK_RATIO
             and candidate["solidity"] > config.MIN_SOLIDITY and candidate["fill"] > config.MIN_POLYGON_FILL
             and candidate["side_ratio"] > config.MIN_SIDE_RATIO and candidate["paper"] > config.MIN_PAPER_AROUND)
 
@@ -83,7 +120,8 @@ def detect_card(frame: np.array):
     cards = [candidate for candidate in find_candidates(frame) if is_card(candidate)]
     if len(cards) == 0:
         return None, None
-    card = max(cards, key=lambda candidate: cv2.contourArea(candidate["contour"]))
+    # If there are several, the one with more paper around it (a card is all paper; a dark piece of furniture is not)
+    card = max(cards, key=lambda candidate: (round(candidate["paper"], 1), cv2.contourArea(candidate["contour"])))
     return config.SHAPE_NAMES[card["sides"]], card["polygon"]
 
 
