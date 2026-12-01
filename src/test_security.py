@@ -13,11 +13,13 @@ from main import open_source
 
 
 def describe(candidate: dict) -> str:
-    # Values compared with SHAPE_NAMES, MIN_SOLIDITY, MIN_POLYGON_FILL, MIN_SIDE_RATIO, MIN_PAPER_AROUND and MAX_INK_RATIO
+    # Values compared with SHAPE_NAMES, MIN_SOLIDITY, POLYGON_FILL, MIN_SIDE_RATIO, MIN_RADIUS_RATIO, MIN_PAPER_AROUND,
+    # MAX_INK_RATIO and INK_MAX_CHROMA
     x, y, w, h = cv2.boundingRect(candidate["contour"])
     return (f"({x},{y}) area {cv2.contourArea(candidate['contour']):.0f} | sides {candidate['sides']} | "
             f"solidity {candidate['solidity']:.2f} | fill {candidate['fill']:.2f} | side ratio {candidate['side_ratio']:.2f} | "
-            f"paper {candidate['paper']:.2f} | ink ratio {candidate['ink_ratio']:.2f}")
+            f"radius ratio {candidate['radius_ratio']:.2f} | paper {candidate['paper']:.2f} | ink ratio {candidate['ink_ratio']:.2f} | "
+            f"chroma {candidate['chroma']:.0f}")
 
 
 def main(source=config.CAMERA_INDEX):
@@ -37,7 +39,7 @@ def main(source=config.CAMERA_INDEX):
 
         # The largest candidates, to see which check fails
         candidates = sorted(find_candidates(frame), key=lambda c: cv2.contourArea(c["contour"]), reverse=True)[:3]
-        lines = [describe(candidate) for candidate in candidates] if candidates else ["No dark blob with the size of a shape"]
+        lines = [describe(candidate) for candidate in candidates] if candidates else ["No dark region with the size of a shape"]
         for candidate in candidates:
             cv2.drawContours(frame, [candidate["contour"]], -1, (0, 255, 0) if is_card(candidate) else (0, 0, 255), 1)
 

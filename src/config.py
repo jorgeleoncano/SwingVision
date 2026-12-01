@@ -34,17 +34,17 @@ USERS = {
 }
 # Every card has a black regular polygon printed on white paper. It is recognised by its number of sides
 SHAPE_NAMES = {3: "triangulo", 4: "cuadrado", 5: "pentagono", 6: "hexagono"}
-INK_MAX_VALUE = 110          # the ink is darker than this (V channel)...
-INK_MAX_CHROMA = 35          # ...and has no colour: largest channel - smallest channel
-MAX_INK_RATIO = 0.5          # ...and much darker than the paper around it: brightness of the ink / brightness of the paper
-SHAPE_AREA = (0.001, 0.18)   # minimum and maximum area of the shape (fraction of the image)
+SHAPE_CANNY = (40, 100)      # thresholds of the edges of the shapes: the detector does not use how dark the ink is, only its edge
+MAX_INK_RATIO = 0.7          # brightness of the shape / brightness of the paper around it (measured: 0.58 with a grey print, 0.3 with a black one)
+INK_MAX_CHROMA = 18          # the ink has no colour: largest channel - smallest channel (measured: 8 in a printed shape, 25 in a piece of green wall)
+SHAPE_AREA = (0.002, 0.18)   # minimum and maximum area of the shape (fraction of the image): the card is shown close to the camera
 POLYGON_EPSILON = 0.03       # precision of the polygon that approximates the contour (fraction of its perimeter)
 MIN_SOLIDITY = 0.92          # area of the shape / area of its convex hull: a filled convex polygon has no dents
-MIN_POLYGON_FILL = 0.92      # area of the shape / area of its polygon: a circle does not fill a hexagon
+POLYGON_FILL = (0.92, 1.2)   # area of the shape / area of its polygon: the sides are straight (a circle does not fill a hexagon)
 MIN_SIDE_LENGTH = 0.35       # an edge shorter than this fraction of the longest one is a cut corner, not a side
 MIN_SIDE_RATIO = 0.65        # shortest side / longest side: the polygons are regular (a screen or a door are not)
+MIN_RADIUS_RATIO = 0.75      # nearest vertex / furthest vertex from the centre: the polygons are regular (measured: 0.95 in a card, 0.55 in a shoe)
 PAPER_MAX_SATURATION = 75    # the paper around the shape has less colour than this
-PAPER_MIN_VALUE = 105        # and is brighter than this
 MIN_PAPER_AROUND = 0.65      # fraction of the pixels around the shape that must look like paper
 ACCEPT_FRAMES = 8            # frames with the same card needed to accept it
 RELEASE_FRAMES = 5           # consecutive frames without any card needed before accepting the next one
