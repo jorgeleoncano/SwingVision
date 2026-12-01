@@ -165,6 +165,7 @@ class MarkerTracker:
         self.kf.processNoiseCov = np.eye(4, dtype=np.float32) * config.KALMAN_PROCESS_NOISE
         self.lost = config.MAX_LOST_FRAMES + 1   # consecutive frames without detection
         self.position = None     # (x, y) of the marker: measured, or predicted when it is not seen
+        self.seen = None         # (x, y) where the marker was detected for the last time
         self.box = None          # bounding box (x, y, w, h) of the detection
         self.detected = False
 
@@ -190,6 +191,11 @@ class MarkerTracker:
             self.kf.statePost = np.array([[blob["centre"][0]], [blob["centre"][1]], [0], [0]], np.float32)
             self.kf.errorCovPost = np.eye(4, dtype=np.float32)
         self.position, self.box, self.detected, self.lost = blob["centre"], blob["box"], True, 0
+        self.seen = blob["centre"]
+
+    def restart(self):
+        """The marker is not where the filter says: the next detection starts the filter again"""
+        self.lost = config.MAX_LOST_FRAMES + 1
 
 
 def get_angle(hands: tuple, point: tuple) -> float:
@@ -236,6 +242,9 @@ class SwingTracker:
         # whatever is behind them (a pale marker in front of a white wall is hardly different from the wall). Only the
         # places where the background itself has the colour of a marker are left out
         self.free = None
+        # In live mode there are few frames per second and the markers are lost often: when the hands and the club head
+        # have the same colour, more care is needed not to take one for the other (find_lost)
+        self.careful = everywhere and markers["glove"] == markers["club"]
         if everywhere:
             hsv = cv2.cvtColor(background, cv2.COLOR_BGR2HSV)
             used = np.zeros(background.shape[:2], np.uint8)
@@ -288,7 +297,7 @@ class SwingTracker:
         if len(near) > 1:
             blobs[color] = [blob for blob in blobs[color] if not any(blob is piece for piece in near)] + [merge_blobs(near)]
 
-    def can_be(self, name: str, blob: dict) -> bool:
+    def can_be(self, name: str, blob: dict, hands: tuple = None) -> bool:
         """What the body allows: with stickers of the same colour, it is what tells them apart"""
         nose, glove, club = [self.address[key]["centre"] for key in ["nose", "glove", "club"]]
         height = club[1] - nose[1]
@@ -297,8 +306,45 @@ class SwingTracker:
         if name == "glove":   # the hands cannot go further than the arms
             return get_distance(blob["centre"], nose) < config.MAX_REACH * height
         # The club head is at the end of the club: always at a similar distance from the hands
-        ratio = get_distance(blob["centre"], self.markers["glove"].position) / get_distance(glove, club)
+        hands = hands if hands is not None else self.markers["glove"].position
+        ratio = get_distance(blob["centre"], hands) / get_distance(glove, club)
         return config.CLUB_LENGTH_RANGE[0] < ratio < config.CLUB_LENGTH_RANGE[1]
+
+    def find_lost(self, found: dict, free: List[dict], lost: List[str]):
+        """Markers that are not where the filter predicts: they are found again by what the body allows. The hands and
+        the club head have the same colour, and a blob is only taken when it is clear which of the two it is"""
+        glove, club = self.markers["glove"], self.markers["club"]
+        if "glove" in lost and "club" in lost:
+            hands = [blob for blob in free if self.can_be("glove", blob)]
+            heads = [blob for blob in free if not self.can_be("glove", blob)]
+            # Further than the arms can reach: it can only be the club head. Then the hands are at the other end of the club
+            if heads:
+                found["club"] = max(heads, key=lambda blob: blob["area"])
+                hands = [blob for blob in hands if self.can_be("club", found["club"], blob["centre"])]
+            elif len(hands) > 1:
+                # Two blobs that can be the hands, one club apart: one is the hands and the other the club head. The
+                # hands have moved less since they were seen for the last time
+                pairs = [(a, b) for a in hands for b in hands if a is not b and self.can_be("club", b, a["centre"])]
+                if pairs and glove.seen is not None:
+                    found["glove"], found["club"] = min(pairs, key=lambda pair: get_distance(pair[0]["centre"], glove.seen))
+                return
+            else:
+                # Only one blob where both the hands and the club head can be: it is not known which one it is, and
+                # following the wrong one is worse than waiting until the other one is seen too
+                return
+            if hands and glove.seen is not None:
+                found["glove"] = min(hands, key=lambda blob: get_distance(blob["centre"], glove.seen))
+        elif "glove" in lost:
+            # The club head is being followed: the hands are at the other end of the club
+            where = found["club"]["centre"] if "club" in found else club.position
+            hands = [blob for blob in free if self.can_be("glove", blob) and self.can_be("club", {"centre": where}, blob["centre"])]
+            if hands:
+                found["glove"] = min(hands, key=lambda blob: get_distance(blob["centre"], glove.seen))
+        elif "club" in lost:
+            where = found["glove"]["centre"] if "glove" in found else glove.position
+            heads = [blob for blob in free if self.can_be("club", blob, where)]
+            if heads:
+                found["club"] = max(heads, key=lambda blob: blob["area"])
 
     def find_markers(self, blobs: dict, steps: int) -> dict:
         if self.address is None:
@@ -310,24 +356,55 @@ class SwingTracker:
         for name in followed:
             self.markers[name].predict(steps)
         self.join_head(blobs)
+        length = get_distance(self.address["glove"]["centre"], self.address["club"]["centre"])
         # The closest pairs (marker, blob) are joined first, so that a blob is never given to two markers
         pairs = []
         for name in followed:
+            # The hands move much less than the club head: they are searched closer than the club is long, so that
+            # the blob of the club head (same colour) is never taken for the hands when these are not seen
+            radius = config.SEARCH_RADIUS * steps
+            if name == "glove" and self.careful:
+                radius = min(radius, config.MAX_HANDS_STEP * length)
             for blob in blobs[self.colors[name]]:
                 distance = get_distance(blob["centre"], self.markers[name].position)
-                if distance < config.SEARCH_RADIUS * steps and self.can_be(name, blob):
+                if distance < radius and self.can_be(name, blob):
                     pairs.append((distance, name, blob))
         found = {}
         for distance, name, blob in sorted(pairs, key=lambda pair: pair[0]):
             if name not in found and not any(blob is other for other in found.values()):
                 found[name] = blob
-        # A marker lost for long (the club head when it comes back into the image) is the largest free blob that can be it
-        for name in self.markers:
-            if name not in followed:
-                free = [blob for blob in blobs[self.colors[name]]
-                        if not any(blob is other for other in found.values()) and self.can_be(name, blob)]
-                if free:
-                    found[name] = max(free, key=lambda blob: blob["area"])
+
+        free = lambda name: [blob for blob in blobs[self.colors[name]] if not any(blob is other for other in found.values())]
+        if not self.careful:
+            # A marker lost for long (the club head when it comes back into the image) is the largest free blob of its
+            # colour that can be it
+            for name in self.markers:
+                if name not in followed:
+                    blobs_free = [blob for blob in free(name) if self.can_be(name, blob)]
+                    if blobs_free:
+                        found[name] = max(blobs_free, key=lambda blob: blob["area"])
+            return found
+
+        if "nose" not in followed:
+            heads = [blob for blob in free("nose") if self.can_be("nose", blob)]
+            if heads:
+                found["nose"] = max(heads, key=lambda blob: blob["area"])
+        # The "club head" is where only the hands can be, and there is a blob one club away where the hands cannot be:
+        # the two markers were exchanged, and each one is given its blob
+        if "club" in found and "glove" not in found and self.can_be("glove", found["club"]):
+            heads = [blob for blob in free("club") if not self.can_be("glove", blob) and self.can_be("club", blob, found["club"]["centre"])]
+            if heads:
+                found["glove"], found["club"] = found["club"], max(heads, key=lambda blob: blob["area"])
+                self.markers["glove"].restart()
+                self.markers["club"].restart()
+                return found
+        # The hands or the club head not found near where the filter predicts (or lost for long) are searched by what
+        # the body allows, and their filters start again where they are found
+        lost = [name for name in ("glove", "club") if name not in found]
+        self.find_lost(found, free("glove"), lost)
+        for name in lost:
+            if name in found:
+                self.markers[name].restart()
         return found
 
     def update(self, frame: np.array, t: float):
@@ -353,10 +430,14 @@ class SwingTracker:
         elif detected["glove"]:
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             angle, segment = find_shaft(gray, search, silhouette, positions["glove"])
-            # A wrong segment gives a jump of the angle that the club cannot do
             if angle is not None and self.last_angle is not None:
-                jump = abs((angle - self.last_angle + 180) % 360 - 180)
-                if jump > min(config.MAX_ANGLE_STEP * self.angle_age, 180):
+                get_jump = lambda value: abs((value - self.last_angle + 180) % 360 - 180)
+                # The line of the shaft is also the line of the arms: if the segment goes on at the other side of the
+                # hands, the club is at the side that continues its turn
+                if self.careful and get_distance(positions["glove"], segment[:2]) > config.MIN_SHAFT_LENGTH / 2 and get_jump(angle + 180) < get_jump(angle):
+                    angle, segment = get_angle(positions["glove"], segment[:2]), (*segment[2:], *segment[:2])
+                # A wrong segment gives a jump of the angle that the club cannot do
+                if get_jump(angle) > min(config.MAX_ANGLE_STEP * self.angle_age, 180):
                     angle, segment = None, None
         if angle is not None:
             self.last_angle, self.angle_age = angle, 0
