@@ -73,7 +73,10 @@ def get_extreme(image: np.array, operation) -> np.array:
     return operation(operation(b, g), r)
 
 
-def segment_player(frame: np.array, background: np.array):
+def segment_player(frame: np.array, background: np.array, shadows: bool = True):
+    """shadows - the pixels that look like a shadow of the background are removed (outdoors, with a hard light). It is
+    not done indoors with a soft light: there, light clothes in front of a white wall are a little darker than the wall
+    and have its colour, exactly as a shadow, and the whole body would be removed"""
     blurred = cv2.GaussianBlur(frame, (5, 5), 0)
     if config.FLICKER_CORRECTION:
         background = correct_flicker(blurred, background)
@@ -89,7 +92,8 @@ def segment_player(frame: np.array, background: np.array):
     highest, lowest = get_extreme(ratio, cv2.max), get_extreme(ratio, cv2.min)
     shadow = cv2.inRange(lowest, config.SHADOW_MIN_RATIO, 1) & cv2.inRange(highest, 0, 1) & \
         cv2.inRange(highest - lowest, 0, config.SHADOW_TOLERANCE)
-    foreground = cv2.bitwise_and(foreground, cv2.bitwise_not(shadow))
+    if shadows:
+        foreground = cv2.bitwise_and(foreground, cv2.bitwise_not(shadow))
 
     # Opening removes small blobs and the club (it is thinner than the kernel), closing fills the holes inside the body
     open_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (config.OPEN_SIZE, config.OPEN_SIZE))
@@ -441,7 +445,7 @@ class SwingTracker:
 
     def update(self, frame: np.array, t: float):
         steps = max(1, int(round((t - self.data["t"][-1]) * self.fps))) if self.data["t"] else 1
-        foreground, silhouette = segment_player(frame, self.background)
+        foreground, silhouette = segment_player(frame, self.background, shadows=self.free is None)
         # The markers and the shaft are only searched where something has changed with respect to the background
         search = cv2.dilate(foreground, np.ones((5, 5), np.uint8))
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
