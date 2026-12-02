@@ -193,6 +193,9 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
                 lines.append(("DEMASIADO RAPIDO para la camara: repite mas despacio ('r')", LEVEL_COLORS["mal"]))
             elif "P7" in positions.positions:
                 lines.append(("Swing terminado", yellow))
+            elif rated and all(row["level"] == "bien" for row in rows if row["position"] == "P1"):
+                # The address does not count for the score: when it is like the one of the reference, the swing can start
+                lines.append(("Address correcto: empieza el swing despacio", LEVEL_COLORS["bien"]))
             else:
                 lines.append(("Haz el swing despacio", yellow))
             if tracker.address is not None and "P7" not in positions.positions:
