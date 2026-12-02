@@ -2,7 +2,7 @@
 
 **Proyecto final de Visión por Ordenador I (Comillas ICAI)** · Jorge León Cano · Alejandro Royo-Villanova
 
-> En el repositorio están el código, la calibración, la referencia y los resultados. Los vídeos originales no están, por su tamaño.
+> En el repositorio están el código, la calibración, la referencia y los resultados. Los vídeos originales de la referencia y de la escena vacía no están, por su tamaño.
 
 SwingVision compara el swing de golf de un jugador con un swing de referencia y le dice qué está bien y qué tiene que mejorar. Usa solo visión clásica (OpenCV), con una cámara como entrada.
 
