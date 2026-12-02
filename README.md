@@ -80,7 +80,7 @@ python main.py
 `main.py` tiene dos partes seguidas, las tarjetas y el swing grabado. Con `LIVE_MODE = True` (en `config.py`) se añade entre las dos el modo en directo:
 
 1. **Tarjetas**: el jugador enseña su código a la cámara. `r` borra la secuencia.
-2. **Directo**: con la escena vacía se pulsa `b` para capturar el fondo. El jugador se coloca en el address y se queda quieto hasta que aparece P1. Después hace el swing despacio. `r` empieza otro swing y `q` termina esta parte.
+2. **Directo**: con la escena vacía se pulsa `b` para capturar el fondo. El jugador se coloca en el address y se queda quieto hasta que aparece P1. Si el address es como el de la referencia, el programa avisa: "Address correcto: empieza el swing despacio". Después hace el swing despacio. `r` empieza otro swing y `q` termina esta parte.
    El directo puede tener su propia referencia: al terminar un swing, `g` lo guarda como referencia y `x` la borra. Hasta que no hay 3 swings guardados, el directo solo muestra las posiciones que encuentra, sin valorarlas. Con 3 guardados, compara con ellos. Así la referencia y el jugador se ven con la misma cámara, desde el mismo sitio y a la misma velocidad.
 3. **Swing grabado**: se analiza completo el vídeo a cámara lenta que está en `SWING_VIDEO` (en `config.py`). Por defecto es el del jugador con experiencia.
 
@@ -113,7 +113,7 @@ Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K
 
 ## Nota
 
-Cada medida se compara con la media de la referencia. Dentro de la tolerancia da 1 punto, y cuanto más se aleja, menos puntos; un error muy grande resta. La nota es la media de los puntos con pesos: la cima del swing (P4), el giro del palo y las velocidades pesan el triple, y las dos medidas que salen de la silueta pesan la mitad. Se aprueba con un 5.
+Cada medida se compara con la media de la referencia. Dentro de la tolerancia da 1 punto, y cuanto más se aleja, menos puntos; un error muy grande resta. La nota es la media de los puntos con pesos: la cima del swing (P4), el giro del palo y las velocidades pesan el triple, y las dos medidas que salen de la silueta pesan la mitad. El address (P1) no cuenta para la nota, porque colocarse bien lo hace cualquiera: sus medidas se enseñan, pero con peso 0 (`POSITION_WEIGHTS` en `config.py`). Se aprueba con un 5.
 
 ## Resultados
 
@@ -122,16 +122,16 @@ La referencia son cuatro swings del mismo jugador. Para comprobarla, cada uno se
 | Jugador | Nota | Velocidad del palo | Giro del palo en P4 |
 |---|---|---|---|
 | Referencia (cada swing frente a los otros tres) | 10.0 | 34.0 m/s | 229° |
-| Con experiencia | 7.1 | 26.6 m/s | 256° |
-| Sin experiencia | 3.7 | 21.8 m/s | 154° |
+| Con experiencia | 6.9 | 26.6 m/s | 256° |
+| Sin experiencia | 3.4 | 21.8 m/s | 154° |
 
 El modo en directo se ha probado pasando los vídeos de la cancha imagen a imagen, como si fueran un swing lento delante de una cámara a 10 imágenes por segundo. Las posiciones salen en los mismos momentos que en el análisis completo y los niveles coinciden en casi todas las medidas:
 
 | Jugador | Nota de las posiciones en directo | Las mismas medidas en el análisis completo |
 |---|---|---|
 | Referencia (4 swings) | 10.0 | 10.0 |
-| Con experiencia | 7.0 | 7.4 |
-| Sin experiencia | 4.3 | 4.4 |
+| Con experiencia | 6.8 | 7.2 |
+| Sin experiencia | 3.9 | 4.1 |
 
 El modo en directo también se ha probado con dos vídeos grabados en el laboratorio, con las gafas y las cintas rosas, pasados por el programa a 12 imágenes por segundo como si fueran la cámara:
 
