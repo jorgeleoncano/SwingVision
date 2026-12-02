@@ -46,19 +46,24 @@ def refine_contour(value: np.array, contour: np.array):
     if ink_level >= paper_level:
         return None, ink_level, paper_level
     dark = (value < (ink_level + paper_level) / 2).astype(np.uint8)
-    contours, _ = cv2.findContours(dark, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    # Of the dark regions of the neighbourhood, the shape is the one that contains the centre of the region
+    # Outer contour of every dark region of the neighbourhood, also of the ones that are inside another one
+    contours, hierarchy = cv2.findContours(dark, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+    contours = [found for found, links in zip(contours, hierarchy[0]) if links[3] == -1]
+    # The shape is the dark region that contains the centre. If the card is in front of something dark (a grey
+    # wall, dark clothes), that dark region goes all around the card and contains the centre too: the shape is
+    # the smallest one
     m = cv2.moments(contour)
     centre = (m["m10"] / m["m00"], m["m01"] / m["m00"])
     inside = [found for found in contours if cv2.pointPolygonTest(found, centre, False) >= 0]
-    return (inside[0] if inside else None), ink_level, paper_level
+    return (min(inside, key=cv2.contourArea) if inside else None), ink_level, paper_level
 
 
 def get_paper_around(hsv: np.array, contour: np.array, ink_level: float, paper_level: float) -> float:
     # The shape is printed on white paper: fraction of the pixels around it that are brighter than the edge of the
     # shape and have no colour (skin and clothes are more saturated)
     paper = (hsv[:, :, 2] > (ink_level + paper_level) / 2) & (hsv[:, :, 1] < config.PAPER_MAX_SATURATION)
-    return float(paper[get_ring(paper.shape, contour)].mean())
+    ring = get_ring(paper.shape, contour)
+    return float(paper[ring].mean()) if ring.any() else 0.0
 
 
 def get_chroma(hsv: np.array, contour: np.array) -> float:
