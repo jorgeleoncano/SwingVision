@@ -156,7 +156,9 @@ FASTER_IS_FINE = ["hands_speed", "club_speed"]   # being faster than the referen
 POINTS_LOSS = 0.5
 MIN_POINTS = -1.0
 PASS_SCORE = 5.0
-POSITION_WEIGHTS = {"P1": 1, "P2": 1, "P4": 3, "P6": 1, "P7": 1}   # the top of the swing is where the level shows most
+# The top of the swing is where the level shows most. The address does not count for the score (anyone can stand
+# well before the swing): it is only checked, and the swing starts from it
+POSITION_WEIGHTS = {"P1": 0, "P2": 1, "P4": 3, "P6": 1, "P7": 1}
 MEASURE_WEIGHTS = {
     "hands_x": 1, "hands_y": 1, "head_x": 1, "head_y": 1,
     "club": 3,                               # how much the club turns

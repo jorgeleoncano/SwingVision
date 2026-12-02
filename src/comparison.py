@@ -170,8 +170,9 @@ def summarise(rows: List) -> dict:
     # Points of the score (out of 10) lost in every measure: the priorities are the ones that cost the most
     for row in rated:
         row["lost"] = 10 * row["weight"] * (1 - row["points"]) / max(total, 1e-6)
-    faults = sorted([row for row in rated if row["level"] != "bien"], key=lambda row: row["lost"], reverse=True)
-    first = next((row for row in rated if row["level"] != "bien" and row["position"]), None)
+    # A measure without weight (the address) is shown, but it is not a priority
+    faults = sorted([row for row in rated if row["level"] != "bien" and row["weight"] > 0], key=lambda row: row["lost"], reverse=True)
+    first = next((row for row in rated if row["level"] != "bien" and row["position"] and row["weight"] > 0), None)
     return {"score": score, "passed": score >= config.PASS_SCORE, "counts": counts, "priorities": faults[:3], "first": first}
 
 
@@ -185,7 +186,9 @@ def report_lines(rows: List, summary: dict) -> List:
     for row in rows:
         if row["position"] != position:
             position = row["position"]
-            lines.append((f"{position} {POSITION_NAMES[position]}" if position else "Swing completo", None))
+            counts_for_score = config.POSITION_WEIGHTS.get(position, 1) > 0
+            lines.append(((f"{position} {POSITION_NAMES[position]}" if position else "Swing completo") +
+                          ("" if counts_for_score else " (no cuenta para la nota)"), None))
         detail = f" ({row['text']})" if row["level"] in ("a mejorar", "mal") else ""
         lines.append((f"   {row['label']}: {row['level']}{detail}", row["level"]))
     lines.append(("Prioridades (lo que mas nota quita)", None))
@@ -208,10 +211,15 @@ def live_lines(positions: dict, rows: List) -> List:
             lines.append((f"{name} {POSITION_NAMES[name]}: no visible", "no visible"))
             faults = []
             continue
-        # A position is right if all its measures are, and wrong if it would fail on its own
-        summary = summarise(rated)
-        faults = summary["priorities"]
-        level = "bien" if not faults else "a mejorar" if summary["passed"] else "mal"
+        if config.POSITION_WEIGHTS[name] == 0:
+            # A position that does not count for the score (the address) is as right as its worst measure
+            faults = [row for row in rated if row["level"] != "bien"]
+            level = "mal" if any(row["level"] == "mal" for row in faults) else "a mejorar" if faults else "bien"
+        else:
+            # A position is right if all its measures are, and wrong if it would fail on its own
+            summary = summarise(rated)
+            faults = summary["priorities"]
+            level = "bien" if not faults else "a mejorar" if summary["passed"] else "mal"
         lines.append((f"{name} {POSITION_NAMES[name]}: {level}", level))
     if "P7" in positions:
         summary = summarise(rows)
