@@ -9,6 +9,7 @@ from utils import draw_text, fit_frame
 from calibration import load_calibration, prepare_frame, get_scale
 from security import detect_card, draw_detection, SequenceDecoder
 from swing import SwingTracker, LivePositions, build_background, get_background, detect_positions, compute_measures, get_tracking_quality
+from swing import get_club_speeds
 from comparison import load_reference, compare, summarise, print_report, save_results, live_lines, LEVEL_COLORS, POSITION_NAMES
 from comparison import load_live_reference, save_live_reference, get_live_reference
 
@@ -118,6 +119,22 @@ def draw_panel(frame: np.array, lines: List) -> np.array:
     return np.hstack([frame, panel])
 
 
+def get_speed_line(tracker: SwingTracker, positions: dict, stretch: float) -> str:
+    """Line with the speed of the club head: the one it has now and, when the swing has finished, the maximum of the
+    downswing (only the frames where its marker was seen count)"""
+    speeds = get_club_speeds(tracker, stretch)
+    if "P7" not in positions:
+        return f"Velocidad del palo: {speeds[-1]:.1f} m/s" if not np.isnan(speeds[-1]) else "Velocidad del palo: no se ve"
+    # Downswing: from the top to the impact (to the last frame, if the impact was not seen)
+    top, end = positions["P4"], positions["P7"] if positions["P7"] is not None else len(speeds) - 1
+    seen = speeds[top:end + 1][~np.isnan(speeds[top:end + 1])]
+    if len(seen) == 0:
+        return "Palo en la bajada: no se ve"
+    if positions["P7"] is None:
+        return f"Palo en la bajada: hasta {seen.max():.1f} m/s (no se ve en el impacto)"
+    return f"Palo en la bajada: hasta {seen.max():.1f} m/s en {(tracker.data['t'][end] - tracker.data['t'][top]) / stretch:.2f} s"
+
+
 def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCounter, out=None):
     """Real time: the positions of a slow swing are found and compared with the reference while the player moves"""
     cap = open_source(source)
@@ -125,6 +142,8 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
         return
     live = isinstance(source, int)
     fps = 30 if live else cap.get(cv2.CAP_PROP_FPS)
+    # A video saved with the slow-motion effect has its time stretched: the speeds are given in real time
+    stretch = 1 if live else config.TIME_STRETCH.get(os.path.basename(str(source)), 1)
     n_background = int(config.BACKGROUND_SECONDS * fps)
     user_folder = os.path.join(config.RESULTS_PATH, user)
     os.makedirs(user_folder, exist_ok=True)
@@ -184,6 +203,7 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
                 if rated:
                     rows = [row for row in compare(measures, get_live_reference(reference, live_swings)) if row["position"] in positions.positions]
 
+            show_speed = config.LIVE_MARKER_DISTANCE is not None and "P1" in positions.positions and not positions.too_fast
             if tracker.address is None:
                 lines.append(("Colocate en el address: se buscan las tres pegatinas", yellow))
                 lines.append((f"Pegatinas que se ven ahora: {tracker.n_blobs}", yellow))
@@ -203,11 +223,15 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
                 nose, club = tracker.address["nose"]["centre"], tracker.address["club"]["centre"]
                 if not np.isnan(angle) and not np.isnan(hands[0]):
                     lines.append((f"Palo: {angle:.0f} grados   Manos: {100 * (club[1] - hands[1]) / (club[1] - nose[1]):.0f} % de la altura", white))
+                if show_speed:
+                    lines.append((get_speed_line(tracker, positions.positions, stretch), white))
             if rated and not positions.too_fast:
                 lines += [(line, LEVEL_COLORS[level] if level is not None else white) for line, level in live_lines(positions.positions, rows)]
             else:
                 lines += [(f"{name} {POSITION_NAMES[name]}: {'encontrada' if i is not None else 'no visible'}", white)
                           for name, i in positions.positions.items()]
+            if show_speed and "P7" in positions.positions:
+                lines.append((get_speed_line(tracker, positions.positions, stretch), white))
             # Few frames per second: if the player moves fast, the stickers and the club are lost
             if "P1" in positions.positions and "P7" not in positions.positions and positions.lost > config.LIVE_MAX_LOST:
                 lines.append(("MAS DESPACIO: no se ve el palo", LEVEL_COLORS["mal"]))
