@@ -1,5 +1,5 @@
 player,swing,score,bien,a mejorar,mal,no visible,worst measure
-con_experiencia,swing_01,7.06,21,5,5,0,P4 giro del palo: 26.7 grados más giro
-sin_experiencia,swing_01,3.72,22,3,6,0,P4 giro del palo: 75.7 grados menos giro
-con_experiencia,MEAN,7.06,,,,,
-sin_experiencia,MEAN,3.72,,,,,
+con_experiencia,swing_01,6.90,21,5,5,0,P4 giro del palo: 26.7 grados más giro
+sin_experiencia,swing_01,3.39,22,3,6,0,P4 giro del palo: 75.7 grados menos giro
+con_experiencia,MEAN,6.90,,,,,
+sin_experiencia,MEAN,3.39,,,,,

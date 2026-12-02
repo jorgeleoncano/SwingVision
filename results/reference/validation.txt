@@ -1,6 +1,6 @@
 Swing 1 frente a los demas
 Nota: 10.0 / 10, aprobado   (29 bien, 0 a mejorar, 0 mal, 2 no visible)
-P1 address
+P1 address (no cuenta para la nota)
    manos (horizontal): bien
    manos (altura): bien
    inclinación del cuerpo: bien
@@ -41,7 +41,7 @@ Prioridades (lo que mas nota quita)
 
 Swing 2 frente a los demas
 Nota: 10.0 / 10, aprobado   (28 bien, 1 a mejorar, 0 mal, 0 no visible)
-P1 address
+P1 address (no cuenta para la nota)
    manos (horizontal): bien
    manos (altura): bien
    inclinación del cuerpo: a mejorar (19.1 grados más a la izquierda)
@@ -77,12 +77,10 @@ Swing completo
    velocidad del palo: bien
    velocidad máxima: bien
 Prioridades (lo que mas nota quita)
-   1. P1 inclinación del cuerpo: 19.1 grados más a la izquierda (quita 0.0 puntos)
-El fallo empieza en P1 (inclinación del cuerpo: 19.1 grados más a la izquierda)
 
 Swing 3 frente a los demas
 Nota: 10.0 / 10, aprobado   (29 bien, 0 a mejorar, 0 mal, 2 no visible)
-P1 address
+P1 address (no cuenta para la nota)
    manos (horizontal): bien
    manos (altura): bien
    inclinación del cuerpo: bien
@@ -123,7 +121,7 @@ Prioridades (lo que mas nota quita)
 
 Swing 4 frente a los demas
 Nota: 10.0 / 10, aprobado   (27 bien, 2 a mejorar, 0 mal, 0 no visible)
-P1 address
+P1 address (no cuenta para la nota)
    manos (horizontal): bien
    manos (altura): bien
    inclinación del cuerpo: a mejorar (18.2 grados más a la derecha)
@@ -160,5 +158,3 @@ Swing completo
    velocidad máxima: a mejorar (11.1 ms antes)
 Prioridades (lo que mas nota quita)
    1. velocidad máxima: 11.1 ms antes (quita 0.0 puntos)
-   2. P1 inclinación del cuerpo: 18.2 grados más a la derecha (quita 0.0 puntos)
-El fallo empieza en P1 (inclinación del cuerpo: 18.2 grados más a la derecha)

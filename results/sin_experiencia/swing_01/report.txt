@@ -1,5 +1,5 @@
-Nota: 3.7 / 10, suspenso   (22 bien, 3 a mejorar, 6 mal, 0 no visible)
-P1 address
+Nota: 3.4 / 10, suspenso   (22 bien, 3 a mejorar, 6 mal, 0 no visible)
+P1 address (no cuenta para la nota)
    manos (horizontal): bien
    manos (altura): bien
    inclinación del cuerpo: bien
@@ -37,7 +37,7 @@ Swing completo
    velocidad del palo: mal (12.2 m/s más lento)
    velocidad máxima: bien
 Prioridades (lo que mas nota quita)
-   1. P4 giro del palo: 75.7 grados menos giro (quita 3.6 puntos)
-   2. velocidad del palo: 12.2 m/s más lento (quita 0.9 puntos)
-   3. P4 manos (altura): 25.0 cm más bajas (quita 0.8 puntos)
+   1. P4 giro del palo: 75.7 grados menos giro (quita 3.8 puntos)
+   2. velocidad del palo: 12.2 m/s más lento (quita 1.0 puntos)
+   3. P4 manos (altura): 25.0 cm más bajas (quita 0.9 puntos)
 El fallo empieza en P2 (manos (horizontal): 13.4 cm más a la derecha)
