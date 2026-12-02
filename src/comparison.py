@@ -224,7 +224,9 @@ def live_lines(positions: dict, rows: List) -> List:
     if "P7" in positions:
         summary = summarise(rows)
         faults = summary["priorities"]
-        lines.append((f"Nota de las posiciones: {summary['score']:.1f} / 10", None))
+        # The speed only counts when it can be measured (a swing at real speed recorded in slow motion)
+        whole = any(row["position"] == "" and row["level"] != "no visible" for row in rows)
+        lines.append((f"Nota {'del swing' if whole else 'de las posiciones'}: {summary['score']:.1f} / 10", None))
     lines += [(f"   {row['position']} {row['label']}: {row['text']}", row["level"]) for row in faults]
     return lines
 

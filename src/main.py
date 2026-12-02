@@ -120,22 +120,32 @@ def draw_panel(frame: np.array, lines: List) -> np.array:
     return np.hstack([frame, panel])
 
 
-def get_speed_line(tracker: SwingTracker, positions: dict, stretch: float) -> str:
-    """Line with the speed of the club head: the one it has now and, when the swing has finished, the maximum of the downswing"""
+def get_downswing_speed(tracker: SwingTracker, positions: dict, stretch: float) -> tuple:
+    """Maximum speed of the club head in the downswing [m/s] and the frames it is measured over. From the top to the
+    impact (to the last frame, if the impact was not seen). (None, 0) if the marker of the club was not seen"""
     speeds, frames = get_club_speeds(tracker, stretch)
-    if "P7" not in positions:
-        return f"Velocidad del palo: {speeds[-1]:.1f} m/s" if not np.isnan(speeds[-1]) else "Velocidad del palo: no se ve"
-    # Downswing: from the top to the impact (to the last frame, if the impact was not seen)
     top, end = positions["P4"], positions["P7"] if positions["P7"] is not None else len(speeds) - 1
     if np.all(np.isnan(speeds[top:end + 1])):
-        return "Palo en la bajada: no se ve"
+        return None, 0
     fastest = top + int(np.nanargmax(speeds[top:end + 1]))
-    line = f"Palo en la bajada: hasta {speeds[fastest]:.1f} m/s"
-    if frames[fastest] > config.LIVE_SPEED_FRAMES:
+    return float(speeds[fastest]), frames[fastest]
+
+
+def get_speed_line(tracker: SwingTracker, positions: dict, stretch: float) -> str:
+    """Line with the speed of the club head: the one it has now and, when the swing has finished, the maximum of the downswing"""
+    if "P7" not in positions:
+        speed = get_club_speeds(tracker, stretch)[0][-1]
+        return f"Velocidad del palo: {speed:.1f} m/s" if not np.isnan(speed) else "Velocidad del palo: no se ve"
+    speed, frames = get_downswing_speed(tracker, positions, stretch)
+    if speed is None:
+        return "Palo en la bajada: no se ve"
+    line = f"Palo en la bajada: hasta {speed:.1f} m/s"
+    if frames > config.LIVE_SPEED_FRAMES:
         # The marker was lost for some frames (blurred): the speed is the mean of that stretch
         return line + " (media en el tramo que no se ve)"
     if positions["P7"] is None:
         return line + " (no se ve en el impacto)"
+    top, end = positions["P4"], positions["P7"]
     return line + f" en {(tracker.data['t'][end] - tracker.data['t'][top]) / stretch:.2f} s"
 
 
@@ -204,8 +214,16 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
             if found is not None:
                 # The positions found until now are compared with the reference, with the same measures as a recorded swing
                 measures = positions.get_measures(tracker)
+                if found == "P7" and stretch > 1 and config.LIVE_MARKER_DISTANCE is not None and not positions.too_fast:
+                    # A video recorded in slow motion shows the swing at its real speed: the speed of the club head
+                    # also counts for the score, as in the analysis of a recorded swing
+                    speed = get_downswing_speed(tracker, positions.positions, stretch)[0]
+                    if speed is not None:
+                        measures["club_speed"] = speed
                 if rated:
-                    rows = [row for row in compare(measures, get_live_reference(reference, live_swings)) if row["position"] in positions.positions]
+                    # The measures of the whole swing (the speed) are compared when it has finished
+                    rows = [row for row in compare(measures, get_live_reference(reference, live_swings))
+                            if row["position"] in positions.positions or (row["position"] == "" and found == "P7")]
 
             show_speed = config.LIVE_MARKER_DISTANCE is not None and "P1" in positions.positions and not positions.too_fast
             if tracker.address is None:
