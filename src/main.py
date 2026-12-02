@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 from typing import List
 import cv2
@@ -361,6 +362,8 @@ def main(live_source=config.CAMERA_INDEX, swing_video: str = config.SWING_VIDEO,
 
 
 if __name__ == "__main__":
-    # Live camera by default. The recorded swing of the last part is the one written in config.SWING_VIDEO
+    # Live camera by default. The recorded swing of the last part is the one written in config.SWING_VIDEO.
+    # "python main.py demo.avi" saves the whole session in that video (for the demo)
     main(live_source=config.LIVE_VIDEO if config.LIVE_VIDEO is not None else config.CAMERA_INDEX,
-         security_source=config.SECURITY_VIDEO if config.SECURITY_VIDEO is not None else config.CAMERA_INDEX)
+         security_source=config.SECURITY_VIDEO if config.SECURITY_VIDEO is not None else config.CAMERA_INDEX,
+         record=sys.argv[1] if len(sys.argv) > 1 else config.RECORD_FILE)

@@ -85,7 +85,7 @@ python main.py
    El directo enseña también la velocidad de la cabeza del palo, en m/s. La escala sale del propio palo: en el address se mide en píxeles la distancia entre la marca de las manos y la del palo, y su distancia real está en `LIVE_MARKER_DISTANCE` (0,51 m en un pitching wedge de 90,81 cm con nuestras cintas; con otro palo u otras marcas hay que cambiarla, y con `None` no se enseña). Al terminar el swing sale la velocidad máxima de la bajada. Si la marca del palo deja de verse unas imágenes (cerca del impacto se emborrona), la velocidad de ese tramo es la media, medida en línea recta desde donde deja de verse hasta donde vuelve a verse. Si en vez de la cámara se pasa un vídeo guardado a cámara lenta, en `TIME_STRETCH` se indica cuántas veces va más lento para que la velocidad sea la real.
 3. **Swing grabado**: se analiza completo el vídeo a cámara lenta que está en `SWING_VIDEO` (en `config.py`). Por defecto es el del jugador con experiencia.
 
-La cámara se elige con `CAMERA_INDEX` y las pegatinas del modo en directo con `LIVE_MARKERS`. Con `RECORD_FILE` la sesión se guarda en vídeo.
+La cámara se elige con `CAMERA_INDEX` y las pegatinas del modo en directo con `LIVE_MARKERS`. Para guardar la sesión completa en vídeo (la ventana tal como se ve, con los FPS) se ejecuta `python main.py demo.avi`, o se pone el nombre del archivo en `RECORD_FILE`.
 
 Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K_VERDE`, `K_ROJO`, `TOL_MIN`) y los pesos de la nota también se cambian en `config.py`.
 
