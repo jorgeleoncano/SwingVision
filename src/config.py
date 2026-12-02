@@ -133,6 +133,11 @@ LIVE_DROP = 0.04             # the top (or the impact) has passed when the hands
 LIVE_MAX_BLIND = 0.7         # a swing where neither the hands nor the club head are seen for longer than this is too fast for the camera: it is not rated [s]
 LIVE_MAX_TURN = 30           # ...and so is a swing where the club turns more than this between two frames (measured: 18 in a swing that can be followed, more than 34 in a fast one) [degrees]
 LIVE_MAX_LOST = 4            # frames without seeing the hands or the club before asking the player to go slower
+# Speed of the club head in live mode. The scale of the image comes from the club at address: the real distance between
+# the marker of the hands and the one of the club is known (measured on a pitching wedge of 90.81 cm, where the markers
+# take 56 % of its length). With None the speed is not shown
+LIVE_MARKER_DISTANCE = 0.51  # [m]
+LIVE_SPEED_FRAMES = 3        # the speed is measured between frames this far apart, to smooth the noise of the marker
 
 # ---------------------------------------------------------------- Comparison with the reference
 K_VERDE = 2.0                # difference below K_VERDE * sigma -> "bien" (green)

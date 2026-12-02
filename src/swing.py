@@ -894,6 +894,24 @@ def get_position_images(swing: dict, positions: dict) -> dict:
     return images
 
 
+def get_live_scale(tracker: SwingTracker) -> float:
+    """Metres of a pixel in live mode, from the two markers of the club at address: the real distance between them is known"""
+    hands, club = tracker.address["glove"]["centre"], tracker.address["club"]["centre"]
+    return config.LIVE_MARKER_DISTANCE / get_distance(hands, club)
+
+
+def get_club_speeds(tracker: SwingTracker, stretch: float = 1) -> np.array:
+    """Speed of the club head in every frame of the tracker [m/s], nan where its marker was not seen.
+    stretch - in a video saved in slow motion, time goes this many times slower than reality"""
+    t = np.array(tracker.data["t"]) / stretch
+    club = np.array(tracker.data["club"], dtype=float)
+    n = config.LIVE_SPEED_FRAMES
+    speeds = np.full(len(t), np.nan)
+    if len(t) > n:
+        speeds[n:] = np.linalg.norm(club[n:] - club[:-n], axis=1) * get_live_scale(tracker) / (t[n:] - t[:-n])
+    return speeds
+
+
 def get_tracking_quality(swing: dict, positions: dict) -> dict:
     detected = swing["detected"][positions["P1"]:positions["P7"] + 1]
     return {config.MARKER_NAMES[name]: 100 * detected[:, k].mean() for k, name in enumerate(config.MARKERS)}
