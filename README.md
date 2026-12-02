@@ -14,7 +14,7 @@ SwingVision compara el swing de golf de un jugador con un swing de referencia y 
 4. **Tracker**: sigue tres pegatinas de color (nariz, guante y cabeza del palo) con *bounding boxes* y un filtro de Kalman para cada una. En la imagen cada una lleva su nombre: `head` (la de la nariz o las gafas), `grip` (la del guante) y `club` (la de la cabeza del palo). Cuando la cabeza del palo se sale de la imagen, el ángulo del palo se mide con la varilla (Canny + Hough).
 5. **Posiciones P**: encuentra P1 (address), P2, P4 (cima), P6 y P7 (impacto) a partir de las trayectorias.
 6. **Comparación**: cada medida se compara con la referencia y se marca como *bien*, *a mejorar* o *mal*. Da una nota de 0 a 10, tres prioridades y dónde empieza el fallo.
-7. **Salida de vídeo**: con los FPS. Al acabar el swing: silueta de la referencia sobre el jugador en cada P, imagen estroboscópica y curva de velocidad.
+7. **Salida de vídeo**: con los FPS. Al acabar el swing: silueta de la referencia sobre el jugador en cada P, imagen estroboscópica y curva de velocidad de la bajada.
 
 El sistema tiene dos modos, que usan el mismo tracker, las mismas medidas y la misma referencia:
 

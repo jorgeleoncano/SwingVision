@@ -296,19 +296,31 @@ def get_speed_curve(swing: dict, positions: dict) -> dict:
 
 
 def plot_speed(swing: dict, positions: dict, reference: dict, save_path: str = None, show: bool = True):
+    """Speed of the club head and of the hands in the downswing, which is where the speeds of the swing are measured"""
     curve = get_speed_curve(swing, positions)
+    start, end = curve["positions"]["P4"] - 50, curve["positions"]["P7"] + 30   # [ms] from the top to just after the impact
+
+    def get_part(data: dict) -> tuple:
+        t = np.array(data["t"])
+        keep = (t >= start) & (t <= end)
+        return t[keep], np.array(data["club"])[keep], np.array(data["hands"])[keep]
+
     plt.figure(figsize=(10, 4))
-    plt.plot(curve["t"], curve["club"], color="tab:blue", label="Palo (jugador)")
-    plt.plot(curve["t"], curve["hands"], color="tab:orange", label="Manos (jugador)")
+    t, club, hands = get_part(curve)
+    plt.plot(t, club, color="tab:blue", label="Palo (jugador)")
+    plt.plot(t, hands, color="tab:orange", label="Manos (jugador)")
     if reference is not None:
-        plt.plot(reference["curve"]["t"], reference["curve"]["club"], "--", color="tab:blue", alpha=0.6, label="Palo (referencia)")
-        plt.plot(reference["curve"]["t"], reference["curve"]["hands"], "--", color="tab:orange", alpha=0.6, label="Manos (referencia)")
+        t, club, hands = get_part(reference["curve"])
+        plt.plot(t, club, "--", color="tab:blue", alpha=0.6, label="Palo (referencia)")
+        plt.plot(t, hands, "--", color="tab:orange", alpha=0.6, label="Manos (referencia)")
     for name, time_ms in curve["positions"].items():
-        plt.axvline(time_ms, color="gray", linestyle=":")
-        plt.text(time_ms, plt.ylim()[1] * 0.95, name, ha="center")
+        if start <= time_ms <= end:
+            plt.axvline(time_ms, color="gray", linestyle=":")
+            plt.text(time_ms, plt.ylim()[1] * 0.95, name, ha="center")
+    plt.xlim(start, end)
     plt.xlabel("Tiempo respecto al impacto [ms]")
     plt.ylabel("Velocidad [m/s]" if swing["mm_per_px"] is not None else "Velocidad [alturas/s]")
-    plt.title("Velocidad del palo y de las manos")
+    plt.title("Velocidad del palo y de las manos en la bajada")
     plt.legend(loc="center left")
     plt.grid(alpha=0.3)
     plt.tight_layout()
