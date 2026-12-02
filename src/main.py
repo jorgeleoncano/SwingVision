@@ -154,9 +154,9 @@ def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCo
         rated = len(live_swings) >= config.LIVE_REFERENCE_SWINGS
         lines = [(f"DIRECTO - {user}", white)]
         if rated:
-            lines.append((f"Referencia: {len(live_swings)} swings lentos guardados en directo", white))
+            lines.append((f"Referencia: swings lentos guardados en directo ({len(live_swings)})", white))
         else:
-            lines.append((f"Sin referencia: guarda {config.LIVE_REFERENCE_SWINGS} swings con 'g' (hay {len(live_swings)})", yellow))
+            lines.append((f"Sin referencia: guarda swings con 'g' (hay {len(live_swings)} de {config.LIVE_REFERENCE_SWINGS})", yellow))
         found = None
         if background_frames is not None:
             background_frames.append(frame.copy())
