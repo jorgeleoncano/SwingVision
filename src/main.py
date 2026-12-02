@@ -120,19 +120,22 @@ def draw_panel(frame: np.array, lines: List) -> np.array:
 
 
 def get_speed_line(tracker: SwingTracker, positions: dict, stretch: float) -> str:
-    """Line with the speed of the club head: the one it has now and, when the swing has finished, the maximum of the
-    downswing (only the frames where its marker was seen count)"""
-    speeds = get_club_speeds(tracker, stretch)
+    """Line with the speed of the club head: the one it has now and, when the swing has finished, the maximum of the downswing"""
+    speeds, frames = get_club_speeds(tracker, stretch)
     if "P7" not in positions:
         return f"Velocidad del palo: {speeds[-1]:.1f} m/s" if not np.isnan(speeds[-1]) else "Velocidad del palo: no se ve"
     # Downswing: from the top to the impact (to the last frame, if the impact was not seen)
     top, end = positions["P4"], positions["P7"] if positions["P7"] is not None else len(speeds) - 1
-    seen = speeds[top:end + 1][~np.isnan(speeds[top:end + 1])]
-    if len(seen) == 0:
+    if np.all(np.isnan(speeds[top:end + 1])):
         return "Palo en la bajada: no se ve"
+    fastest = top + int(np.nanargmax(speeds[top:end + 1]))
+    line = f"Palo en la bajada: hasta {speeds[fastest]:.1f} m/s"
+    if frames[fastest] > config.LIVE_SPEED_FRAMES:
+        # The marker was lost for some frames (blurred): the speed is the mean of that stretch
+        return line + " (media en el tramo que no se ve)"
     if positions["P7"] is None:
-        return f"Palo en la bajada: hasta {seen.max():.1f} m/s (no se ve en el impacto)"
-    return f"Palo en la bajada: hasta {seen.max():.1f} m/s en {(tracker.data['t'][end] - tracker.data['t'][top]) / stretch:.2f} s"
+        return line + " (no se ve en el impacto)"
+    return line + f" en {(tracker.data['t'][end] - tracker.data['t'][top]) / stretch:.2f} s"
 
 
 def run_live(source, calib: dict, reference: dict, user: str, fps_counter: FPSCounter, out=None):

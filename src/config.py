@@ -137,7 +137,7 @@ LIVE_MAX_LOST = 4            # frames without seeing the hands or the club befor
 # the marker of the hands and the one of the club is known (measured on a pitching wedge of 90.81 cm, where the markers
 # take 56 % of its length). With None the speed is not shown
 LIVE_MARKER_DISTANCE = 0.51  # [m]
-LIVE_SPEED_FRAMES = 3        # the speed is measured between frames this far apart, to smooth the noise of the marker
+LIVE_SPEED_FRAMES = 3        # the speed is measured between frames at least this far apart, to smooth the noise of the marker
 
 # ---------------------------------------------------------------- Comparison with the reference
 K_VERDE = 2.0                # difference below K_VERDE * sigma -> "bien" (green)

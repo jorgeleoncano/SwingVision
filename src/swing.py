@@ -900,16 +900,23 @@ def get_live_scale(tracker: SwingTracker) -> float:
     return config.LIVE_MARKER_DISTANCE / get_distance(hands, club)
 
 
-def get_club_speeds(tracker: SwingTracker, stretch: float = 1) -> np.array:
-    """Speed of the club head in every frame of the tracker [m/s], nan where its marker was not seen.
-    stretch - in a video saved in slow motion, time goes this many times slower than reality"""
+def get_club_speeds(tracker: SwingTracker, stretch: float = 1) -> tuple:
+    """Speed of the club head in every frame of the tracker [m/s], nan where its marker was not seen. Each one is
+    measured in a straight line from the last frame, at least LIVE_SPEED_FRAMES before, where the marker was seen. When
+    the marker is lost for some frames (blurred near the impact), the first speed after them is the mean of that stretch.
+    stretch - in a video saved in slow motion, time goes this many times slower than reality
+    Returns the speeds and how many frames each one covers"""
     t = np.array(tracker.data["t"]) / stretch
-    club = np.array(tracker.data["club"], dtype=float)
-    n = config.LIVE_SPEED_FRAMES
-    speeds = np.full(len(t), np.nan)
-    if len(t) > n:
-        speeds[n:] = np.linalg.norm(club[n:] - club[:-n], axis=1) * get_live_scale(tracker) / (t[n:] - t[:-n])
-    return speeds
+    club = np.array(tracker.data["club"], dtype=float).reshape(-1, 2)
+    scale = get_live_scale(tracker)
+    seen = np.flatnonzero(~np.isnan(club[:, 0]))
+    speeds, frames = np.full(len(t), np.nan), np.zeros(len(t), dtype=int)
+    for i in seen:
+        before = seen[seen <= i - config.LIVE_SPEED_FRAMES]
+        if len(before) > 0:
+            speeds[i] = get_distance(club[i], club[before[-1]]) * scale / (t[i] - t[before[-1]])
+            frames[i] = i - before[-1]
+    return speeds, frames
 
 
 def get_tracking_quality(swing: dict, positions: dict) -> dict:
