@@ -24,7 +24,7 @@ def main(source=config.CAMERA_INDEX):
         for k, (name, (lower, upper)) in enumerate(config.MARKERS.items()):
             mask = cv2.inRange(hsv, lower, upper)
             shown[mask > 0] = config.MARKER_COLORS[name]
-            draw_text(shown, f"{name}: {cv2.countNonZero(mask)} px, HSV {lower} - {upper}", (10, 30 + 25 * k), config.MARKER_COLORS[name], 0.6)
+            draw_text(shown, f"{config.MARKER_NAMES[name]}: {cv2.countNonZero(mask)} px, HSV {lower} - {upper}", (10, 30 + 25 * k), config.MARKER_COLORS[name], 0.6)
         cv2.imshow("Marker colours - 'q' to quit", shown)
 
         key = cv2.waitKey(1) & 0xFF

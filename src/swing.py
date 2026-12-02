@@ -532,7 +532,7 @@ class SwingTracker:
             if marker.box is not None:
                 x, y, w, h = marker.box
                 cv2.rectangle(frame, (x - 4, y - 4), (x + w + 4, y + h + 4), config.MARKER_COLORS[name], 2)
-                draw_text(frame, name, (x + w + 8, y + h), config.MARKER_COLORS[name], 0.5, 1)
+                draw_text(frame, config.MARKER_NAMES[name], (x + w + 8, y + h), config.MARKER_COLORS[name], 0.5, 1)
         return frame
 
     def get_swing(self) -> dict:
@@ -896,4 +896,4 @@ def get_position_images(swing: dict, positions: dict) -> dict:
 
 def get_tracking_quality(swing: dict, positions: dict) -> dict:
     detected = swing["detected"][positions["P1"]:positions["P7"] + 1]
-    return {name: 100 * detected[:, k].mean() for k, name in enumerate(config.MARKERS)}
+    return {config.MARKER_NAMES[name]: 100 * detected[:, k].mean() for k, name in enumerate(config.MARKERS)}

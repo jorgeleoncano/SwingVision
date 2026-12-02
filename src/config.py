@@ -75,6 +75,7 @@ MARKERS = {"nose": ORANGE, "glove": YELLOW, "club": PINK}
 # Stickers of the players: the three of the same colour, so they are told apart by where they are
 PLAYER_MARKERS = {"nose": ORANGE, "glove": ORANGE, "club": ORANGE}
 MARKER_COLORS = {"nose": (0, 140, 255), "glove": (0, 255, 255), "club": (255, 0, 255)}  # BGR, only to draw
+MARKER_NAMES = {"nose": "head", "glove": "grip", "club": "club"}   # name written on the image next to every marker
 MIN_MARKER_AREA = 8          # minimum area of a marker [px]
 HEAD_RADIUS = 0.06           # pieces of the marker of the head (glasses) closer than this to its centre are joined (fraction of the height)
 MAX_HEAD_MOVE = 0.3          # the nose is searched this close to where it was at address (fraction of the height)
