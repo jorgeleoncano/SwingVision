@@ -511,8 +511,10 @@ class SwingTracker:
             for key in self.KEYS:
                 self.data[key].pop(0)
         for name in self.trails:
-            if detected[name]:
-                self.trails[name] = (self.trails[name] + [positions[name]])[-config.TRAIL_LENGTH:]
+            # The trajectory is only drawn between consecutive frames where the marker was seen: None marks a gap
+            point = positions[name] if detected[name] else None
+            if point is not None or (self.trails[name] and self.trails[name][-1] is not None):
+                self.trails[name] = (self.trails[name] + [point])[-config.TRAIL_LENGTH:]
         self.silhouette, self.segment = silhouette, segment
 
     def draw(self, frame: np.array) -> np.array:
@@ -523,8 +525,15 @@ class SwingTracker:
             cv2.addWeighted(tinted, 0.25, frame, 0.75, 0, dst=frame)
             cv2.drawContours(frame, contours, -1, (0, 200, 0), 1)
         for name, trail in self.trails.items():
-            if len(trail) > 1:
-                cv2.polylines(frame, [np.int32(trail)], False, config.MARKER_COLORS[name], 1, cv2.LINE_AA)
+            pieces, piece = [], []
+            for point in trail + [None]:
+                if point is not None:
+                    piece.append(point)
+                    continue
+                if len(piece) > 1:
+                    pieces.append(np.int32(piece))
+                piece = []
+            cv2.polylines(frame, pieces, False, config.MARKER_COLORS[name], 1, cv2.LINE_AA)
         if self.segment is not None:
             xa, ya, xb, yb = [int(v) for v in self.segment]
             cv2.line(frame, (xa, ya), (xb, yb), (0, 0, 255), 2)
