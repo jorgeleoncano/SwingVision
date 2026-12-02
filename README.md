@@ -2,7 +2,7 @@
 
 **Proyecto final de Visión por Ordenador I (Comillas ICAI)** · Jorge León Cano · Alejandro Royo-Villanova
 
-> Proyecto en desarrollo. De momento están subidos el código, la calibración y la referencia; los vídeos, las tarjetas y los cuadernos de las partes B y C todavía no están en el repositorio.
+> En el repositorio están el código, la calibración, la referencia y los resultados. Los vídeos originales no están, por su tamaño.
 
 SwingVision compara el swing de golf de un jugador con un swing de referencia y le dice qué está bien y qué tiene que mejorar. Usa solo visión clásica (OpenCV), con una cámara como entrada.
 
@@ -73,16 +73,16 @@ python register_reference.py
 # 3. Tabla de notas de los jugadores: los vídeos se indican en PLAYER_SWINGS, dentro del script
 python evaluate_players.py
 
-# 4. Sistema completo: tarjetas, swing lento en directo y análisis del swing grabado
+# 4. Sistema completo: tarjetas y análisis del swing grabado
 python main.py
 ```
 
-`main.py` tiene tres partes seguidas:
+`main.py` tiene dos partes seguidas, las tarjetas y el swing grabado. Con `LIVE_MODE = True` (en `config.py`) se añade entre las dos el modo en directo:
 
 1. **Tarjetas**: el jugador enseña su código a la cámara. `r` borra la secuencia.
 2. **Directo**: con la escena vacía se pulsa `b` para capturar el fondo. El jugador se coloca en el address y se queda quieto hasta que aparece P1. Después hace el swing despacio. `r` empieza otro swing y `q` termina esta parte.
    El directo puede tener su propia referencia: al terminar un swing, `g` lo guarda como referencia y `x` la borra. Hasta que no hay 3 swings guardados, el directo solo muestra las posiciones que encuentra, sin valorarlas. Con 3 guardados, compara con ellos. Así la referencia y el jugador se ven con la misma cámara, desde el mismo sitio y a la misma velocidad.
-3. **Swing grabado**: si en `SWING_VIDEO` (en `config.py`) está la ruta de un vídeo a cámara lenta, se analiza completo.
+3. **Swing grabado**: se analiza completo el vídeo a cámara lenta que está en `SWING_VIDEO` (en `config.py`). Por defecto es el del jugador con experiencia.
 
 La cámara se elige con `CAMERA_INDEX` y las pegatinas del modo en directo con `LIVE_MARKERS`. Con `RECORD_FILE` la sesión se guarda en vídeo.
 
