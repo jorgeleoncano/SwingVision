@@ -11,7 +11,8 @@ REFERENCE_PATH = os.path.join(RESULTS_PATH, "reference")
 # ---------------------------------------------------------------- Camera and video
 CAMERA_INDEX = 0             # camera used in live mode (same meaning as in test.py)
 CAMERA_SIZE = (1280, 720)    # resolution asked to the camera
-SWING_VIDEO = None           # path of a swing recorded in slow motion: it is analysed completely after the live part
+LIVE_MODE = False            # True to add the live part (a slow swing in front of the camera) between the cards and the recorded swing
+SWING_VIDEO = os.path.join(DATA_PATH, "videos", "player", "con_experiencia", "IMG_2605_4.mov")   # swing recorded in slow motion that is analysed after the cards (None = no recorded swing)
 SWING_WINDOW = None          # (start, end) of the swing inside that video [s] (None = the whole video)
 EMPTY_VIDEO = os.path.join(DATA_PATH, "videos", "empty.mov")   # the empty scene, recorded from the same place (None = every video begins with it)
 TIME_STRETCH = {"IMG_2605_4.mov": 4}   # {file name: N} for videos saved with the slow-motion effect, where time goes N times slower than reality

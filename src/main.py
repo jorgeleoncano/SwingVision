@@ -314,11 +314,12 @@ def main(live_source=config.CAMERA_INDEX, swing_video: str = config.SWING_VIDEO,
         out = cv2.VideoWriter(record, cv2.VideoWriter_fourcc(*'XVID'), 30, RECORD_SIZE)
 
     try:
-        # 1. Security  2. Slow swing in real time  3. Complete analysis of a swing recorded in slow motion
+        # 1. Security  2. Slow swing in real time (optional)  3. Complete analysis of a swing recorded in slow motion
         user = run_security(security_source, calib, fps_counter, out)
         if user is not None:
             print(f"Access granted: {user}")
-            run_live(live_source, calib, reference, user, fps_counter, out)
+            if config.LIVE_MODE:
+                run_live(live_source, calib, reference, user, fps_counter, out)
             if swing_video is not None:
                 run_swing(swing_video, calib, reference, user, fps_counter, out, show_results)
     except KeyboardInterrupt:
