@@ -58,7 +58,7 @@ El sistema tiene dos modos, que usan el mismo tracker, las mismas medidas y la m
 
 ## Cómo se usa
 
-Todo se ejecuta desde la carpeta `src`.
+Todo se ejecuta desde la carpeta `src`. Los resultados están sacados con `opencv-python` 4.8.0.76, la versión de `requirements.txt`. Con la 5.0.0 en Windows salen los mismos; con la 5.1.0 en Linux la nota del jugador con experiencia sale 6,5 en vez de 6,9.
 
 ```bash
 pip install -r requirements.txt
