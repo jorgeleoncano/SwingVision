@@ -36,5 +36,5 @@ def main(camera_index=0, width=1280, height=720):
         cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    # If the built-in webcam is not at index 0, change the first argument: main(1)
-    main(camera_index=1, width=1280, height=720)
+    # Same camera as CAMERA_INDEX in config.py. If the image is not the one of the webcam, try main(camera_index=1)
+    main(camera_index=0, width=1280, height=720)
