@@ -80,6 +80,10 @@ def run_security(source, calib: dict, fps_counter: FPSCounter, out=None):
             decoder.reset()
         if decoder.state == "granted":
             user = decoder.user
+            # The message stays one second on the screen (and in the saved video)
+            if out is not None and live:
+                for _ in range(30):
+                    out.write(fit_frame(frame, RECORD_SIZE))
             cv2.waitKey(1000 if live else 1)
             break
     cap.release()
