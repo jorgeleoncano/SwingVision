@@ -43,7 +43,7 @@ El sistema tiene dos modos, que usan el mismo tracker, las mismas medidas y la m
 │   ├── register_reference.py    # paso offline: crea la referencia y la comprueba
 │   ├── evaluate_players.py      # analiza los vídeos de cada jugador y saca la tabla de notas
 │   ├── test_security.py         # prueba solo la seguridad y enseña lo que mide el detector
-│   ├── test_colors.py           # prueba y ajusta los colores de las pegatinas
+│   ├── test_colors.py           # prueba y ajusta los colores de las marcas
 │   ├── test_fps.py              # mide cuántas imágenes por segundo llegan de cada cámara
 │   ├── partA_calibration.ipynb  # calibración paso a paso (offline)
 │   ├── partB_security.ipynb     # sistema de seguridad paso a paso
@@ -91,9 +91,9 @@ python main.py
    El directo enseña también la velocidad de la cabeza del palo, en m/s. La escala sale del propio palo: en el address se mide en píxeles la distancia entre la marca de las manos y la del palo, y su distancia real está en `LIVE_MARKER_DISTANCE` (0,51 m en un pitching wedge de 90,81 cm con nuestras cintas; con otro palo u otras marcas hay que cambiarla, y con `None` no se enseña). Al terminar el swing sale la velocidad máxima de la bajada. Si la marca del palo deja de verse unas imágenes (cerca del impacto se emborrona), la velocidad de ese tramo es la media, medida en línea recta desde donde deja de verse hasta donde vuelve a verse. Si en vez de la cámara se pasa un vídeo guardado a cámara lenta, en `TIME_STRETCH` se indica cuántas veces va más lento para que la velocidad sea la real. En ese caso el swing es a velocidad real, así que la velocidad del palo también cuenta para la nota, con el mismo peso que en el swing grabado, y al terminar sale "Nota del swing" en vez de "Nota de las posiciones".
 3. **Swing grabado**: se analiza completo el vídeo a cámara lenta que está en `SWING_VIDEO` (en `config.py`). Por defecto es el del jugador con experiencia.
 
-La cámara se elige con `CAMERA_INDEX` y las pegatinas del modo en directo con `LIVE_MARKERS`. Para guardar la sesión completa en vídeo (la ventana tal como se ve, con los FPS) se ejecuta `python main.py demo.avi`, o se pone el nombre del archivo en `RECORD_FILE`.
+La cámara se elige con `CAMERA_INDEX` y las marcas del modo en directo con `LIVE_MARKERS`. Para guardar la sesión completa en vídeo (la ventana tal como se ve, con los FPS) se ejecuta `python main.py demo.avi`, o se pone el nombre del archivo en `RECORD_FILE`.
 
-Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K_VERDE`, `K_ROJO`, `TOL_MIN`) y los pesos de la nota también se cambian en `config.py`.
+Los códigos de los jugadores, los colores de las marcas, las tolerancias (`K_VERDE`, `K_ROJO`, `TOL_MIN`) y los pesos de la nota también se cambian en `config.py`.
 
 ## Montaje
 
@@ -120,25 +120,19 @@ Los códigos de los jugadores, los colores de las pegatinas, las tolerancias (`K
 
 ## Nota
 
-Cada medida se compara con la media de la referencia. Dentro de la tolerancia da 1 punto, y cuanto más se aleja, menos puntos; un error muy grande resta. La nota es la media de los puntos con pesos: la cima del swing (P4), el giro del palo y las velocidades pesan el triple, y las dos medidas que salen de la silueta pesan la mitad. El address (P1) no cuenta para la nota, porque colocarse bien lo hace cualquiera: sus medidas se enseñan, pero con peso 0 (`POSITION_WEIGHTS` en `config.py`). Se aprueba con un 5.
+Cada medida se compara con la media de la referencia. La tolerancia sale de lo que varían tus swings de referencia (`K_VERDE` desviaciones), con un mínimo para cada tipo de medida (`TOL_MIN`), así que se puede hacer más o menos exigente. Dentro de la tolerancia da 1 punto, y cuanto más se aleja, menos puntos; un error muy grande resta. La nota es la media de los puntos con pesos: la cima del swing (P4), el giro del palo y las velocidades pesan el triple, y las dos medidas que salen de la silueta pesan la mitad. El address (P1) no cuenta para la nota, porque colocarse bien lo hace cualquiera: sus medidas se enseñan, pero con peso 0 (`POSITION_WEIGHTS` en `config.py`). Se aprueba con un 5.
 
 ## Resultados
 
-La referencia son cuatro swings del mismo jugador. Para comprobarla, cada uno se compara con una referencia hecha con los otros tres.
+La idea es la regularidad: la referencia son tus mejores swings, y aquí son cuatro swings de Jorge en la cancha. Para comprobarla, cada uno se compara con una referencia hecha con los otros tres: los cuatro sacan un 10, porque en la cima el giro del palo solo varía ±3° y la velocidad del palo ±1,3 m/s. Para ver qué dice el programa cuando un swing se sale de la referencia, se comparan con ella los swings de otros dos jugadores, grabados igual:
 
-| Jugador | Nota | Velocidad del palo | Giro del palo en P4 |
+| Swing | Nota | Velocidad del palo | Giro del palo en P4 |
 |---|---|---|---|
 | Referencia (cada swing frente a los otros tres) | 10.0 | 34.0 m/s | 229° |
-| Con experiencia | 6.9 | 26.6 m/s | 256° |
-| Sin experiencia | 3.4 | 21.8 m/s | 154° |
+| Con experiencia: se sale un poco | 6.9 | 26.6 m/s | 256° |
+| Alex, sin experiencia: se sale mucho | 3.4 | 21.8 m/s | 154° |
 
-El modo en directo se ha probado pasando los vídeos de la cancha imagen a imagen, como si fueran un swing lento delante de una cámara a 10 imágenes por segundo. Las posiciones salen en los mismos momentos que en el análisis completo y los niveles coinciden en casi todas las medidas:
-
-| Jugador | Nota de las posiciones en directo | Las mismas medidas en el análisis completo |
-|---|---|---|
-| Referencia (4 swings) | 10.0 | 10.0 |
-| Con experiencia | 6.8 | 7.2 |
-| Sin experiencia | 3.9 | 4.1 |
+En los dos casos el programa dice qué mejorar: en qué posición y en qué medida se sale el swing, cuánto, y dónde empieza a salirse.
 
 El modo en directo también se ha probado con dos vídeos grabados en el laboratorio, con las gafas y las cintas rosas, pasados por el programa a 12 imágenes por segundo como si fueran la cámara:
 
