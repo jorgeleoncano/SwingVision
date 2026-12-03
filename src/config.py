@@ -13,7 +13,7 @@ CAMERA_INDEX = 0             # camera used in live mode (same meaning as in test
 CAMERA_SIZE = (1280, 720)    # resolution asked to the camera
 LIVE_MODE = False            # True to add the live part (a slow swing in front of the camera) between the cards and the recorded swing
 SWING_VIDEO = os.path.join(DATA_PATH, "videos", "player", "con_experiencia", "IMG_2605_4.mov")   # swing recorded in slow motion that is analysed after the cards (None = no recorded swing)
-SWING_WINDOW = None          # (start, end) of the swing inside that video [s] (None = the whole video)
+SWING_WINDOW = (0, 5.35)     # (start, end) of the swing inside that video [s] (None = the whole video). It ends just after the impact: all the measures are taken until the impact, and in the finish the markers cross each other and can be confused
 EMPTY_VIDEO = os.path.join(DATA_PATH, "videos", "empty.mov")   # the empty scene, recorded from the same place (None = every video begins with it)
 TIME_STRETCH = {"IMG_2605_4.mov": 4}   # {file name: N} for videos saved with the slow-motion effect, where time goes N times slower than reality
 SECURITY_VIDEO = None        # path of a video of the cards instead of the live camera (only for tests)
