@@ -105,7 +105,11 @@ def draw_text(img, text, position, color=(255, 255, 255), scale=0.6, thickness=2
     """Writes text with a black border so that it can be read over any background"""
     # The fonts of OpenCV have no accents
     text = text.translate(str.maketrans("áéíóúñ", "aeioun"))
-    cv2.putText(img, text, position, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thickness + 2, cv2.LINE_AA)
+    # The border is the same text in black, moved one pixel to each side. A thicker text is not used for it
+    # because in OpenCV 5 the width of a text changes with its thickness, and the border would not be under the text
+    x, y = position
+    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        cv2.putText(img, text, (x + dx, y + dy), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thickness, cv2.LINE_AA)
     cv2.putText(img, text, position, cv2.FONT_HERSHEY_SIMPLEX, scale, color, thickness, cv2.LINE_AA)
     return img
 
