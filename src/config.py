@@ -48,7 +48,7 @@ MIN_RADIUS_RATIO = 0.75      # nearest vertex / furthest vertex from the centre:
 PAPER_MAX_SATURATION = 75    # the paper around the shape has less colour than this
 MIN_PAPER_AROUND = 0.65      # fraction of the pixels around the shape that must look like paper
 ACCEPT_FRAMES = 4            # frames in a row with the same card needed to accept it
-RELEASE_FRAMES = 3           # frames in a row without any card needed before the same card can be accepted again
+RELEASE_FRAMES = 15          # frames in a row without any card needed before the same card can be accepted again (half a second: a card that is lost for a moment while it is moved is not counted twice)
 SEQUENCE_TIMEOUT = 10        # seconds without showing a card before the sequence is forgotten
 
 # ---------------------------------------------------------------- Player segmentation
