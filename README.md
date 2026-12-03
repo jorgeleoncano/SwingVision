@@ -8,7 +8,7 @@ SwingVision compara el swing de golf de un jugador con un swing de referencia y 
 
 ## Cómo funciona
 
-1. **Calibración** (*offline*): tablero de ajedrez, como en la Práctica 2. Corrige la distorsión de la cámara.
+1. **Calibración** (*offline*): tablero de ajedrez, como en la Práctica 2. Se calibran las dos cámaras: la del móvil, que graba los swings (RMS 0,515 px), y la del portátil, que lee las tarjetas y hace el directo (RMS 0,351 px). Cada imagen se corrige con la calibración de la cámara de la que viene, que se sabe por su tamaño.
 2. **Sistema de seguridad**: el jugador enseña cuatro tarjetas, cada una con una forma oscura impresa en papel blanco: triángulo, cuadrado, pentágono y hexágono. Las formas se buscan por sus bordes (Canny): cada región cerrada por bordes y más oscura que lo que tiene alrededor es una candidata. Así no hace falta saber cómo de oscura sale la tinta: una impresión gris delante de una pared gris se detecta igual que una negra. El borde exacto se pone donde el brillo está a medio camino entre la tinta y el papel, el contorno se aproxima por un polígono y se cuentan sus lados. Además tiene que ser una forma rellena, regular, sin color y con papel blanco alrededor. Una tarjeta se acepta con 4 imágenes seguidas iguales y se puede cambiar por la siguiente sin esperar. Si la secuencia es su código, entra.
 3. **Segmentación**: se resta el fondo (la escena vacía) para obtener la silueta del jugador. Se corrige el parpadeo de la luz, que aparece al grabar a cámara lenta, y se quitan las sombras.
 4. **Tracker**: sigue tres pegatinas de color (nariz, guante y cabeza del palo) con *bounding boxes* y un filtro de Kalman para cada una. En la imagen cada una lleva su nombre: `head` (la de la nariz o las gafas), `grip` (la del guante) y `club` (la de la cabeza del palo). Cuando la cabeza del palo se sale de la imagen, el ángulo del palo se mide con la varilla (Canny + Hough).
@@ -38,6 +38,8 @@ El sistema tiene dos modos, que usan el mismo tracker, las mismas medidas y la m
 │   ├── main.py                  # el sistema completo
 │   ├── extract_calibration.py   # saca las imágenes del tablero de un vídeo, para la calibración
 │   ├── capture_images.py        # lo mismo, con una cámara en directo
+│   ├── record_board.py          # graba el tablero con la cámara del portátil
+│   ├── calibrate_webcam.py      # calibra la cámara del portátil con esa grabación
 │   ├── register_reference.py    # paso offline: crea la referencia y la comprueba
 │   ├── evaluate_players.py      # analiza los vídeos de cada jugador y saca la tabla de notas
 │   ├── test_security.py         # prueba solo la seguridad y enseña lo que mide el detector
@@ -47,7 +49,8 @@ El sistema tiene dos modos, que usan el mismo tracker, las mismas medidas y la m
 │   ├── partB_security.ipynb     # sistema de seguridad paso a paso
 │   └── partC_swing.ipynb        # sistema propuesto paso a paso
 ├── data
-│   ├── calibration              # imágenes del tablero
+│   ├── calibration              # imágenes del tablero (cámara del móvil)
+│   ├── calibration_webcam       # vídeo e imágenes del tablero (cámara del portátil)
 │   ├── cards                    # tarjetas del sistema de seguridad
 │   └── videos
 │       ├── empty.mov            # la escena vacía, grabada desde el mismo sitio que los swings
@@ -66,6 +69,9 @@ cd src
 
 # 1. Calibración (una vez): vídeo del tablero en data/calibration/calibration.mov
 python extract_calibration.py      # y después ejecutar partA_calibration.ipynb
+#    Cámara del portátil: se graba el tablero 40 s y se calibra (tablero de WEBCAM_PATTERN_SIZE)
+python record_board.py
+python calibrate_webcam.py
 
 # 2. Referencia (una vez): los swings se indican en REFERENCE_SWINGS, dentro del script
 python register_reference.py
@@ -155,4 +161,5 @@ Las manos no se ven cuando pasan por detrás de la cabeza en lo alto de la subid
 - En directo llegan unas 30 imágenes por segundo y el programa procesa unas 20 (se ve en pantalla), así que solo sirve para un swing lento. Si el jugador va rápido el palo se pierde y el programa avisa. El impacto es la posición que más se pierde.
 - La velocidad del palo en directo tiene un error de alrededor del 10 %: la escala sale de la longitud del palo en el address, que no está del todo en el plano de la imagen, y el movimiento hacia la cámara no se ve. En un swing a velocidad real la marca del palo deja de verse cerca del impacto: lo que sale ahí es la media de ese tramo en línea recta, que es menor que la velocidad en el impacto.
 - Después del impacto el seguimiento deja de ser fiable: en el final del swing las marcas se cruzan y el programa puede confundirlas. No afecta a la nota, porque todas las medidas se toman hasta el impacto. Por eso `main.py` corta el vídeo del swing grabado poco después del impacto (`SWING_WINDOW`, en `config.py`).
-- La cámara del modo en directo no está calibrada. Si se compara con la referencia de la cancha, que se grabó con otra cámara, desde otro sitio y a velocidad real, las medidas no son del todo comparables. Por eso el directo tiene su propia referencia de swings lentos.
+- La calibración de la cámara del portátil no cubre bien el tercio de arriba de la imagen: el tablero no llegó a ponerse ahí. La distorsión de esa cámara es pequeña (como mucho 7 px en una esquina), así que el efecto es pequeño.
+- En directo, si se compara con la referencia de la cancha, que se grabó con otra cámara, desde otro sitio y a velocidad real, las medidas no son del todo comparables. Por eso el directo tiene su propia referencia de swings lentos.
