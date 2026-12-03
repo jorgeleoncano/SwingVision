@@ -5,7 +5,9 @@ import os
 # ---------------------------------------------------------------- Paths (relative to src)
 DATA_PATH = os.path.join("..", "data")
 RESULTS_PATH = os.path.join("..", "results")
-CALIBRATION_FILE = os.path.join(RESULTS_PATH, "calibration", "calibration.npz")
+CALIBRATION_FILE = os.path.join(RESULTS_PATH, "calibration", "calibration.npz")                  # camera of the swings (phone)
+WEBCAM_CALIBRATION_FILE = os.path.join(RESULTS_PATH, "calibration", "calibration_webcam.npz")    # camera of the laptop
+WEBCAM_CALIBRATION_IMAGES = os.path.join(DATA_PATH, "calibration_webcam")
 REFERENCE_PATH = os.path.join(RESULTS_PATH, "reference")
 
 # ---------------------------------------------------------------- Camera and video
@@ -25,6 +27,7 @@ MAX_FRAMES = 3000            # frames kept in memory by the tracker (the oldest 
 # ---------------------------------------------------------------- Calibration
 PATTERN_SIZE = (8, 6)        # inner corners of the chessboard (columns, rows)
 SQUARE_SIZE = 25             # side of a square [mm]
+WEBCAM_PATTERN_SIZE = (4, 6) # inner corners of the board used for the camera of the laptop (5 x 7 squares)
 MM_PER_PX = 3.4              # scale in the plane of the player, at the working size. Here: golf ball of 42.67 mm = 12.5 px (None = chessboard)
 
 # ---------------------------------------------------------------- Security system

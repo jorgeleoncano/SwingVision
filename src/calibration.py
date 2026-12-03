@@ -50,7 +50,24 @@ def save_calibration(path: str, rms: float, intrinsics: np.array, dist_coeffs: n
              mm_per_px=np.nan if mm_per_px is None else mm_per_px)
 
 
-def load_calibration(path: str = config.CALIBRATION_FILE):
+def get_maps(intrinsics: np.array, dist_coeffs: np.array, image_size: tuple) -> dict:
+    """Maps that correct the distortion of a camera, saved by the size (width, height) of the frames they correct"""
+    # For every pixel of the corrected image, map1/map2 say where to read it in the distorted image.
+    # The corrected image is built directly at the working size, so correcting and resizing cost a single remap
+    width, height = image_size
+    scale = min(1, config.WORK_SIZE / max(width, height)) if config.WORK_SIZE is not None else 1
+    new_intrinsics = intrinsics.copy()
+    new_intrinsics[:2] *= scale
+    new_size = (int(round(width * scale)), int(round(height * scale)))
+    map_x, map_y = cv2.initUndistortRectifyMap(intrinsics, dist_coeffs, np.eye(3), new_intrinsics, new_size, cv2.CV_32FC1)
+    # A vertical video is the same camera turned 90 degrees clockwise, so its maps are the same maps turned
+    turned_x = height - 1 - cv2.rotate(map_y, cv2.ROTATE_90_CLOCKWISE)
+    turned_y = cv2.rotate(map_x, cv2.ROTATE_90_CLOCKWISE)
+    return {(width, height): cv2.convertMaps(map_x, map_y, cv2.CV_16SC2),
+            (height, width): cv2.convertMaps(turned_x, turned_y, cv2.CV_16SC2)}
+
+
+def load_calibration(path: str = config.CALIBRATION_FILE, webcam_path: str = config.WEBCAM_CALIBRATION_FILE):
     if not os.path.exists(path):
         print("Warning: there is no calibration file, the frames will not be undistorted")
         return None
@@ -58,22 +75,13 @@ def load_calibration(path: str = config.CALIBRATION_FILE):
     calib = {key: data[key] for key in data.files}
     calib["image_size"] = tuple(int(v) for v in calib["image_size"])
     calib["mm_per_px"] = None if np.isnan(calib["mm_per_px"]) else float(calib["mm_per_px"])
+    calib["maps"] = get_maps(calib["intrinsics"], calib["dist_coeffs"], calib["image_size"])
 
-    # For every pixel of the corrected image, map1/map2 say where to read it in the distorted image.
-    # The corrected image is built directly at the working size, so correcting and resizing cost a single remap
-    width, height = calib["image_size"]
-    scale = min(1, config.WORK_SIZE / max(width, height)) if config.WORK_SIZE is not None else 1
-    new_intrinsics = calib["intrinsics"].copy()
-    new_intrinsics[:2] *= scale
-    new_size = (int(round(width * scale)), int(round(height * scale)))
-    map_x, map_y = cv2.initUndistortRectifyMap(calib["intrinsics"], calib["dist_coeffs"], np.eye(3), new_intrinsics,
-                                               new_size, cv2.CV_32FC1)
-    # A vertical video is the same camera turned 90 degrees clockwise, so its maps are the same maps turned.
-    # The maps are saved by the size (width, height) of the frames they correct
-    turned_x = height - 1 - cv2.rotate(map_y, cv2.ROTATE_90_CLOCKWISE)
-    turned_y = cv2.rotate(map_x, cv2.ROTATE_90_CLOCKWISE)
-    calib["maps"] = {(width, height): cv2.convertMaps(map_x, map_y, cv2.CV_16SC2),
-                     (height, width): cv2.convertMaps(turned_x, turned_y, cv2.CV_16SC2)}
+    # The camera of the laptop has its own calibration. Its frames have another size, so every frame is corrected
+    # with the maps of the camera it comes from
+    if os.path.exists(webcam_path):
+        webcam = np.load(webcam_path)
+        calib["maps"].update(get_maps(webcam["intrinsics"], webcam["dist_coeffs"], tuple(int(v) for v in webcam["image_size"])))
     return calib
 
 
