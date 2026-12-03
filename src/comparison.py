@@ -238,10 +238,14 @@ def print_report(rows: List, summary: dict):
 
 def draw_report(rows: List, summary: dict, width: int = 760) -> np.array:
     lines = report_lines(rows, summary)
-    image = np.full((28 + 24 * len(lines), width, 3), 30, np.uint8)
+    # The first line is the score: it is written bigger and in bold, with the counts of the levels below it
+    score, counts = lines[0][0].split("   ")
+    lines = [(counts, None)] + lines[1:]
+    image = np.full((66 + 24 * len(lines), width, 3), 30, np.uint8)
+    draw_text(image, score, (12, 40), (255, 255, 255), 0.9, 2)
     for k, (line, level) in enumerate(lines):
         color = LEVEL_COLORS[level] if level is not None else (255, 255, 255)
-        draw_text(image, line, (12, 32 + 24 * k), color, 0.55, 1)
+        draw_text(image, line, (12, 70 + 24 * k), color, 0.55, 1)
     return image
 
 

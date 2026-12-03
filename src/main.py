@@ -127,7 +127,9 @@ def draw_panel(frame: np.array, lines: List) -> np.array:
     """Returns the frame with a panel on its right with the lines, given as (line, colour)"""
     panel = np.full((frame.shape[0], PANEL_WIDTH, 3), 30, np.uint8)
     for k, (line, color) in enumerate(lines):
-        draw_text(panel, line, (12, 32 + 26 * k), color, 0.5, 1)
+        # The score is written bigger and in bold
+        bold = line.startswith("Nota")
+        draw_text(panel, line, (12, 32 + 26 * k), color, 0.7 if bold else 0.5, 2 if bold else 1)
     return np.hstack([frame, panel])
 
 
