@@ -16,6 +16,8 @@ from comparison import load_live_reference, save_live_reference, get_live_refere
 
 WINDOW = "SwingVision - 'q' para salir"
 RECORD_SIZE = (960, 540)   # size of the video saved with --record
+RESULT_HEIGHT = 900        # maximum height of the window when it shows the results
+RESULT_FRAMES = 90         # frames of every image of the results in the saved video (3 seconds)
 PANEL_WIDTH = 620          # width of the panel with the results of the live mode
 
 
@@ -84,7 +86,17 @@ def run_security(source, calib: dict, fps_counter: FPSCounter, out=None):
     return user
 
 
-def analyse(tracker: SwingTracker, reference: dict, folder: str, show: bool = True):
+def show_result(image: np.array, out=None):
+    # The window takes the shape of the image, so that the image is not deformed
+    scale = min(1, RESULT_HEIGHT / image.shape[0])
+    cv2.resizeWindow(WINDOW, int(image.shape[1] * scale), int(image.shape[0] * scale))
+    cv2.imshow(WINDOW, image)
+    if out is not None:
+        for _ in range(RESULT_FRAMES):
+            out.write(fit_frame(image, RECORD_SIZE))
+
+
+def analyse(tracker: SwingTracker, reference: dict, folder: str, show: bool = True, out=None):
     swing = tracker.get_swing()
     positions = detect_positions(swing)
     if positions is None:
@@ -103,11 +115,10 @@ def analyse(tracker: SwingTracker, reference: dict, folder: str, show: bool = Tr
     if show:
         # One image after another: any key for the next one
         for name in [name for name in ["report"] + config.POSITIONS + ["strobe"] if name in outputs]:
-            cv2.imshow(WINDOW, outputs[name])
+            show_result(outputs[name], out)
             if cv2.waitKey(0) & 0xFF in (ord('q'), 27):
                 break
-        speed = cv2.imread(os.path.join(folder, "speed.png"))
-        cv2.imshow(WINDOW, speed)
+        show_result(cv2.imread(os.path.join(folder, "speed.png")), out)
         cv2.waitKey(0)
     return True
 
@@ -346,7 +357,7 @@ def run_swing(videopath: str, calib: dict, reference: dict, user: str, fps_count
 
     # The swing is analysed when the video ends
     if tracker is not None:
-        analyse(tracker, reference, os.path.join(user_folder, f"swing_{n_swings + 1:03d}"), show_results)
+        analyse(tracker, reference, os.path.join(user_folder, f"swing_{n_swings + 1:03d}"), show_results, out)
 
 
 def main(live_source=config.CAMERA_INDEX, swing_video: str = config.SWING_VIDEO, security_source=config.CAMERA_INDEX,
