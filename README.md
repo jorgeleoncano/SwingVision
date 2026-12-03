@@ -4,7 +4,7 @@
 
 > En el repositorio están el código, la calibración, la referencia y los resultados. Los vídeos originales de la referencia y de la escena vacía no están, por su tamaño.
 
-SwingVision compara el swing de golf de un jugador con un swing de referencia y le dice qué está bien y qué tiene que mejorar. Usa solo visión clásica (OpenCV), con una cámara como entrada.
+SwingVision está pensado para repetir siempre tu mejor swing de golf. El jugador guarda sus mejores swings como referencia, y el programa compara cada swing nuevo con ellos y le dice en qué se ha salido. Las tolerancias salen de lo que varían sus propios swings y se ajustan en `config.py`. Usa solo visión clásica (OpenCV), con el móvil grabando los swings y el portátil para las tarjetas y la demostración en directo.
 
 ## Cómo funciona
 
